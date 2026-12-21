@@ -6,16 +6,16 @@ This inventory covers the application repositories under dev-sutriadi that belon
 
 ## Applications
 
-| Application | Repository | Latest published release | Role | Inventory status |
+| Application | Command | Repository | Latest published release | Role | Inventory status |
 |---|---|---|---|---|
-| File Manager (rfm) | https://github.com/dev-sutriadi/oldraspi-fileman | v0.1.0-preview.80 | File browsing and file operations | ARMv6 release asset published; physical-device validation not recorded. Filesystem safety refactor and archive support remain follow-up work. |
-| Text Editor (rpad) | https://github.com/dev-sutriadi/oldraspi-text-editor | v0.3.0 | Text/source editing | ARMv6 release asset published; physical-device validation not recorded. |
-| Calculator | https://github.com/dev-sutriadi/oldraspi-kalkulator | v0.2.0-rc.1 | Calculator | ARMv6 release asset published; physical-device validation not recorded. Recheck the earlier dynamic-loading concern on target. |
-| Picture Viewer (rpv) | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
-| Solitaire (rsol) | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
-| Tetris | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.1 | Puzzle game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
-| Marberry | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 | Retro platform game | ARMv6 Alpine/musl release asset published; APK packaging workflow has had a feature-flag failure and needs correction/retest. |
-| Browser Mini (rbrowse) | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
+| File Manager | `rfm` | https://github.com/dev-sutriadi/oldraspi-fileman | v0.1.0-preview.80 | File browsing and file operations | ARMv6 release asset published; physical-device validation not recorded. Filesystem safety refactor and archive support remain follow-up work. |
+| Text Editor | `rpad` | https://github.com/dev-sutriadi/oldraspi-text-editor | v0.3.0 | Text/source editing | ARMv6 release asset published; physical-device validation not recorded. |
+| Calculator | `rpi-calculator` (verify installed command) | https://github.com/dev-sutriadi/oldraspi-kalkulator | v0.2.0-rc.1 | Calculator | ARMv6 release asset published; physical-device validation not recorded. Recheck the earlier dynamic-loading concern on target. |
+| Picture Viewer | `rpv` | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
+| Solitaire | `rsol` | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
+| Tetris | `rtris` (planned command name) | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.1 | Puzzle game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
+| Marberry | `rmberry` (planned command name) | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 | Retro platform game | ARMv6 Alpine/musl release asset published; APK packaging workflow has had a feature-flag failure and needs correction/retest. |
+| Browser Mini | `rbrowse` | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
 
 ## Supporting repositories
 
