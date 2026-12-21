@@ -1,62 +1,55 @@
-# Application Inventory
+# Applications
 
-Last repository inventory audit: 2026-12-21 (GitHub public repository and Release metadata).
+Inventory audited against public GitHub repositories and visible Releases/Actions state on **2026-12-21**. Release/build status is not proof of physical Raspberry Pi testing.
 
-This inventory covers the application repositories under dev-sutriadi that belong to or are relevant to the Raspi + Alpine + Rust App project. A published ARMv6 asset is evidence of a release artifact, not proof that it has been executed successfully on physical Raspberry Pi 1 hardware.
+## Existing applications
 
-## Applications
+| Application | Repository | Executable | Latest visible release | CI/build evidence | Pi 1 physical test |
+|---|---|---|---|---|---|
+| File Manager (RFM) | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [v0.1.0-preview.80](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.1.0-preview.80) | ARMv6 workflow succeeded on `refactor/architecture-v2`; release includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified |
+| Text Editor (RPad) | [oldraspi-text-editor](https://github.com/dev-sutriadi/oldraspi-text-editor) | `rpad` | [v0.3.0](https://github.com/dev-sutriadi/oldraspi-text-editor/releases/tag/v0.3.0) | ARMv6 workflow succeeded; release includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified |
+| Calculator | [oldraspi-kalkulator](https://github.com/dev-sutriadi/oldraspi-kalkulator) | `rpi-calculator` | [v0.2.0-rc.1](https://github.com/dev-sutriadi/oldraspi-kalkulator/releases/tag/v0.2.0-rc.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified; previous dynamic-loading issue requires device retest |
+| Picture Viewer | [oldraspi-picviewer](https://github.com/dev-sutriadi/oldraspi-picviewer) | `oldraspi-picture-viewer` | [v0.1.0-beta.1](https://github.com/dev-sutriadi/oldraspi-picviewer/releases/tag/v0.1.0-beta.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified |
+| Browser Mini | [oldraspi-browser-mini](https://github.com/dev-sutriadi/oldraspi-browser-mini) | `rbrowse` | [nightly](https://github.com/dev-sutriadi/oldraspi-browser-mini/releases/tag/nightly) | Build workflow succeeded; ARMv6 musl binary, optional Cloudflare Worker archive, desktop entry, SHA256SUMS | Not verified |
+| Solitaire | [oldraspi-solitaire](https://github.com/dev-sutriadi/oldraspi-solitaire) | `rsol` | [nightly](https://github.com/dev-sutriadi/oldraspi-solitaire/releases/tag/nightly) | Build workflow succeeded; ARMv6 and x86_64 binaries, desktop entry, SHA256SUMS | Not verified; README measurements are QEMU/Xvfb, not physical Pi |
+| Marberry | [oldraspi-marberry](https://github.com/dev-sutriadi/oldraspi-marberry) | `rmberry` | [v0.1.0-beta.9](https://github.com/dev-sutriadi/oldraspi-marberry/releases/tag/v0.1.0-beta.9) | ARMv6 Alpine musl beta asset and SHA-256 file published; latest observed workflow was still in progress after a preceding failure | Not verified; QEMU ARM1176 checks do not validate physical X11 |
 
-| Application | Command | Repository | Latest published release | Role | Inventory status |
-|---|---|---|---|---|
-| File Manager | `rfm` | https://github.com/dev-sutriadi/oldraspi-fileman | v0.1.0-preview.80 | File browsing and file operations | ARMv6 release asset published; physical-device validation not recorded. Filesystem safety refactor and archive support remain follow-up work. |
-| Text Editor | `rpad` | https://github.com/dev-sutriadi/oldraspi-text-editor | v0.3.0 | Text/source editing | ARMv6 release asset published; physical-device validation not recorded. |
-| Calculator | `rpi-calculator` (verify installed command) | https://github.com/dev-sutriadi/oldraspi-kalkulator | v0.2.0-rc.1 | Calculator | ARMv6 release asset published; physical-device validation not recorded. Recheck the earlier dynamic-loading concern on target. |
-| Picture Viewer | `rpv` | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
-| Solitaire | `rsol` | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
-| Tetris | `rtris` | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.2 | Puzzle game | Migrated to `rtris` binary, `rtris.desktop` (`Exec=rtris`), `rtris-armv6-musl`, `rtris-x86_64-musl`, and `SHA256SUMS`; CI passed (`Tag_CPU_arch: v6`, QEMU `--version`). An APKBUILD exists on apkrepo branch repo as package rtetris (0.1.0_alpha1), but it installs rtetris, conflicting with the project command requirement rtris; central recipe correction is required. Public APKINDEX publication and physical-device validation remain unverified. |
-| Marberry | `rmberry` | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.13 | Retro platform game | ARMv6 release published with `rmberry` binary and `rmberry.desktop` (Exec=rmberry); CI passed. An APKBUILD exists on apkrepo branch repo as package rmberry (0.1.0_beta17). Public APKINDEX publication and physical-device validation remain unverified. |
-| Browser Mini | `rbrowse` | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
+## Planned / not yet selected
 
-## Supporting repositories
-
-| Repository | Responsibility | Status |
-|---|---|---|
-| https://github.com/dev-sutriadi/oldraspi-desktop | Desktop architecture, roadmap, integration contract, and future shell | Documentation repository; no published release found in this audit. |
-| https://github.com/dev-sutriadi/apkrepo | Alpine APK packaging and public repository publication | Packaging/distribution infrastructure, not a user application. Verify public APKINDEX and package installation independently from GitHub Actions build results. |
-
-## Planned desktop components
-
-| Component | Status | Notes |
-|---|---|---|
-| Terminal | Not selected | Evaluate existing lightweight Alpine/X11 terminal options before writing a replacement. |
-| Desktop launcher / shell | Planned | Follow the roadmap; start with .desktop discovery and launching rather than replacing the window manager. |
-| Panel / task list / clock | Planned | Later shell milestones. |
-| Settings | Not created | Later phase; keep scope minimal. |
-
-## Central APK repository snapshot
-
-Inspected on 2026-12-21. The apkrepo repo branch currently contains recipes for rfm, rpad, rsol, rmberry, rpv, and rtetris. The apkrepo main README currently lists only rfm, rpad, rsol, and rmberry; its package documentation therefore does not yet match all recipes in the repo branch.
-
-This is a source-control snapshot, not proof that all six packages are present in the live signed APKINDEX. Public package/index verification must be recorded separately. Tetris also has a command-name conflict: project convention is rtris, while the current central recipe names the package/installed command rtetris. Do not silently change the application command; resolve the recipe centrally.
-
-See docs/apkrepo-integration.md for the ownership rules and exact workflow.
+| Component | Status |
+|---|---|
+| Terminal emulator | No repository selected; evaluate existing lightweight Alpine/X11 options first |
+| Desktop Settings | Not implemented; later roadmap phase |
+| Desktop Shell | Design documented in this repository; implementation not started |
 
 ## Status vocabulary
 
-- Planned: no implementation.
-- In development: implementation is changing.
-- Release published: a GitHub Release and its assets are visible.
-- Build verified: the intended target build succeeded in a reproducible workflow.
-- Device tested: the stated release was executed on actual Raspberry Pi hardware; record model, OS, date, and observations.
-- Integrated: launcher discovery, launch, window behavior, and exit were tested within the desktop session.
-- Blocked: a reproducible issue prevents progress.
+- **Planned:** no implementation.
+- **In development:** implementation is changing.
+- **Build verified:** CI or a documented local build succeeds for the intended target.
+- **Device tested:** the stated release has been executed on actual Raspberry Pi hardware.
+- **Integrated:** desktop discovery, launch, window behavior, and exit have been tested.
+- **Blocked:** a reproducible issue prevents progress.
 
-A release asset or successful CI build does not imply device-tested or integrated status.
+Build-verified does not mean device-tested or integrated. No physical Pi 1 test evidence was confirmed for the applications in this audit.
 
-## Audit fields to maintain
+## Audit notes
 
-For every application, record default branch, latest commit/tag, release assets, workflow result, target triple, ARM/ABI/libc assumptions, dynamic dependencies, install paths, desktop entry, CLI arguments, APK package/version and public APKINDEX status, device test date/environment, startup time, RSS observations, and known issues.
+1. Actual repository names are used above. The file manager repository is `oldraspi-fileman`; the calculator repository is `oldraspi-kalkulator`.
+2. Browser Mini's default branch is `claude/project-thread-q23unj`, not `main`. Verify that this is intentional before changing its workflow or integrating it.
+3. File Manager's latest observed successful ARMv6 workflow was on `refactor/architecture-v2`, while the repository default branch is `main`. Confirm that its release tag points to the intended reviewed commit.
+4. Calculator v0.2.0-rc.1 is newer than its v0.1.x releases and its visible workflow runs succeeded, but the previous dynamic-loading issue still needs device-side retesting.
+5. Marberry's executable and command must remain `rmberry`, not `marberry`.
+6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
+7. CI success, QEMU checks, and published assets do not validate X11 rendering, keyboard/mouse input, memory use, or stability on physical Pi 1 hardware.
 
-## Integration expectations
+## Suggested integration order
 
-Graphical applications should install a desktop entry with accurate Name, Exec, and Type fields plus optional Icon/Categories; use stable executable names; provide useful errors; avoid root for normal use; and document runtime dependencies. Build-verified, device-tested, and integrated are separate states.
+Subject to real-device testing:
+
+1. RFM and RPad: foundational file management and text editing.
+2. Calculator and Picture Viewer: small desktop utilities.
+3. Solitaire and Marberry: optional games.
+4. Browser Mini: optional and comparatively complex; direct mode does not execute JavaScript, and proxy mode uses an external Cloudflare Worker component.
+
+Before integration, inspect each desktop entry and verify executable path, icon, categories, terminal flag, and file-opening arguments. Do not assume a release desktop entry is installed by an APK package.
