@@ -13,8 +13,8 @@ This inventory covers the application repositories under dev-sutriadi that belon
 | Calculator | `rpi-calculator` (verify installed command) | https://github.com/dev-sutriadi/oldraspi-kalkulator | v0.2.0-rc.1 | Calculator | ARMv6 release asset published; physical-device validation not recorded. Recheck the earlier dynamic-loading concern on target. |
 | Picture Viewer | `rpv` | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
 | Solitaire | `rsol` | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
-| Tetris | `rtris` | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.2 | Puzzle game | Migrated to `rtris` binary, `rtris.desktop` (`Exec=rtris`), `rtris-armv6-musl`, `rtris-x86_64-musl`, and `SHA256SUMS`; CI passed (`Tag_CPU_arch: v6`, QEMU `--version`). No APKBUILD exists in the public apk repo yet; physical-device validation pending. |
-| Marberry | `rmberry` | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.13 | Retro platform game | ARMv6 release published with `rmberry` binary and `rmberry.desktop` (Exec=rmberry); CI passed. No APKBUILD exists in the public apk repo yet; physical-device validation pending. |
+| Tetris | `rtris` | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.2 | Puzzle game | Migrated to `rtris` binary, `rtris.desktop` (`Exec=rtris`), `rtris-armv6-musl`, `rtris-x86_64-musl`, and `SHA256SUMS`; CI passed (`Tag_CPU_arch: v6`, QEMU `--version`). An APKBUILD exists on apkrepo branch repo as package rtetris (0.1.0_alpha1), but it installs rtetris, conflicting with the project command requirement rtris; central recipe correction is required. Public APKINDEX publication and physical-device validation remain unverified. |
+| Marberry | `rmberry` | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.13 | Retro platform game | ARMv6 release published with `rmberry` binary and `rmberry.desktop` (Exec=rmberry); CI passed. An APKBUILD exists on apkrepo branch repo as package rmberry (0.1.0_beta17). Public APKINDEX publication and physical-device validation remain unverified. |
 | Browser Mini | `rbrowse` | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
 
 ## Supporting repositories
@@ -32,6 +32,14 @@ This inventory covers the application repositories under dev-sutriadi that belon
 | Desktop launcher / shell | Planned | Follow the roadmap; start with .desktop discovery and launching rather than replacing the window manager. |
 | Panel / task list / clock | Planned | Later shell milestones. |
 | Settings | Not created | Later phase; keep scope minimal. |
+
+## Central APK repository snapshot
+
+Inspected on 2026-12-21. The apkrepo repo branch currently contains recipes for rfm, rpad, rsol, rmberry, rpv, and rtetris. The apkrepo main README currently lists only rfm, rpad, rsol, and rmberry; its package documentation therefore does not yet match all recipes in the repo branch.
+
+This is a source-control snapshot, not proof that all six packages are present in the live signed APKINDEX. Public package/index verification must be recorded separately. Tetris also has a command-name conflict: project convention is rtris, while the current central recipe names the package/installed command rtetris. Do not silently change the application command; resolve the recipe centrally.
+
+See docs/apkrepo-integration.md for the ownership rules and exact workflow.
 
 ## Status vocabulary
 
