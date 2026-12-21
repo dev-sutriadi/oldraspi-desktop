@@ -42,6 +42,8 @@ Build-verified does not mean device-tested or integrated. No physical Pi 1 test 
 5. Marberry's executable and command must remain `rmberry`, not `marberry`.
 6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
 7. CI success, QEMU checks, and published assets do not validate X11 rendering, keyboard/mouse input, memory use, or stability on physical Pi 1 hardware.
+8. The Marberry README's example tag still says `v0.1.0-beta.22`, while the latest visible release is `v0.1.0-beta.9`. Refresh the example to avoid a broken download command. The latest observed Build and Release runs both failed, so investigate the workflow before treating beta.9 as the current build baseline.
+9. The apkrepo README declares package entries for `rfm`, `rpad`, `rsol`, and `rmberry`. This audit did not independently verify the live signed APKINDEX and downloadable APK files, so this is repository documentation evidence only—not confirmation that those packages are currently installable from the public repository.
 
 ## Suggested integration order
 
