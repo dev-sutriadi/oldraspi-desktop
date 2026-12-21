@@ -9,8 +9,8 @@ Cross-repository tasks belong here. Application-specific coding tasks remain in 
 - [x] Correct repository and executable names in APPLICATIONS.md.
 - [ ] Verify Browser Mini's non-main default branch is intentional.
 - [ ] Verify File Manager's release tag/commit relationship to the default branch.
-- [ ] Recheck Marberry workflow after its in-progress run completes.
-- [ ] Inspect the APK repository to determine which applications are published and indexed.
+- [x] Recheck Marberry workflow: the latest two observed runs completed with failure.
+- [x] Inspect apkrepo README: it declares rfm, rpad, rsol, and rmberry packages; public APKINDEX/package availability remains unverified.
 
 ## Physical Raspberry Pi 1 validation — highest priority
 - [ ] Capture exact Pi model/RAM, Alpine release, kernel, X11 version, resolution/depth, and window manager.
@@ -20,6 +20,7 @@ Cross-repository tasks belong here. Application-specific coding tasks remain in 
 - [ ] Test Picture Viewer v0.1.0-beta.1 on the actual device.
 - [ ] Test Browser Mini nightly on the actual device, including direct-mode limitations.
 - [ ] Test Solitaire nightly on the actual device.
+- [ ] Investigate the failing Marberry Build and Release workflow and correct the stale beta.22 example tag in its README.
 - [ ] Test Marberry v0.1.0-beta.9 on the actual device.
 - [ ] Record startup, functional, stability, and memory observations in TESTING.md or a linked report.
 - [ ] Do not mark an app Device tested until evidence is recorded.
@@ -27,6 +28,7 @@ Cross-repository tasks belong here. Application-specific coding tasks remain in 
 ## Desktop integration
 - [ ] Inspect desktop entry contents for all candidate applications.
 - [ ] Confirm executable names and install paths; preserve `rmberry` for Marberry.
+- [ ] Verify the live signed APKINDEX and package files at the public v3.25/armhf repository before claiming APK availability.
 - [ ] Confirm which applications are installed through APK packages versus manual release assets.
 - [ ] Define application discovery and launch behavior from desktop entry metadata.
 - [ ] Prototype the launcher only after foundational applications have device-test results.
