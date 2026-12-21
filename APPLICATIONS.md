@@ -14,7 +14,7 @@ This inventory covers the application repositories under dev-sutriadi that belon
 | Picture Viewer (rpv) | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
 | Solitaire (rsol) | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
 | Tetris | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.1 | Puzzle game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
-| Marberry | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 | Application role to confirm from project README | ARMv6 Alpine/musl release asset published; APK packaging workflow has had a feature-flag failure and needs correction/retest. |
+| Marberry | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 | Retro platform game | ARMv6 Alpine/musl release asset published; APK packaging workflow has had a feature-flag failure and needs correction/retest. |
 | Browser Mini (rbrowse) | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
 
 ## Supporting repositories
