@@ -19,10 +19,14 @@
 **Status:** Accepted. Use the manager installed and verified on the device. IceWM is only a candidate until its availability and behavior are checked. Do not build a custom WM without evidence of need.
 
 ## D-007 — Build is not hardware validation
-**Status:** Accepted. Report build, artifact inspection, real-device execution, functional testing, and desktop integration separately.
+**Status:** Accepted. Report build, artifact inspection, real-device execution, functional testing, APK publication, and desktop integration separately.
 
-## D-008 — GitHub Releases for testable binaries
-**Status:** Accepted. Use tags and Releases with direct assets, checksums, and device instructions.
+## D-008 — GitHub Releases for every testable build
+**Status:** Accepted. Every testable build, including prereleases, gets a public GitHub Release with ARMv6 assets, SHA-256, changelog, and device instructions. Tags are created and pushed through GitHub Actions.
 
 ## D-009 — Minimal first shell
 **Status:** Proposed. Start with launcher, task list/panel, clock, and safe session actions. Defer settings, wallpaper manager, and custom WM until the first prototype is tested.
+
+## D-010 — Centralized Alpine APK packaging
+**Status:** Accepted. Only dev-sutriadi/apkrepo owns APKBUILD recipes, package builds, signing, APKINDEX generation, and publication. Application repositories provide immutable source references and technical metadata; they do not maintain APKBUILD unless explicitly requested.
+**Rationale:** A single packaging authority prevents divergent APKBUILD conventions, dependency declarations, package versions, and repository publication workflows.
