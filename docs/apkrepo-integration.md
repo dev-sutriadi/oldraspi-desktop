@@ -120,3 +120,10 @@ sudo apk add <package-name>
 ~~~
 
 For updates, publish a higher package version and use sudo apk update && sudo apk upgrade. Do not put this installation instruction in an app release as a confirmed path until that package is actually present in the signed public index.
+
+
+## Workflow state observed during this audit
+
+At the time of this review, the latest apkrepo branch head was b63fd8ff1c743c63b706888012c7462e6b5db053, which pins rmberry to beta17. Its Actions run 50757621873 was still in progress at the package-build step; deployment had not yet completed. The preceding completed run 50757213775 (commit 52b6c8b, beta16) succeeded through ARMv6 verification and GitHub Pages deployment. An earlier run for beta15 (50756987199) failed during the Alpine package-build step.
+
+Therefore, the latest recipe commit and the latest successfully deployed repository state were not the same at the time of inspection. Do not infer beta17 is publicly installable until its workflow completes successfully and the public package/index are checked.
