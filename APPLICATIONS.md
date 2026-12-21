@@ -12,7 +12,7 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 | Picture Viewer | [oldraspi-picviewer](https://github.com/dev-sutriadi/oldraspi-picviewer) | `oldraspi-picture-viewer` | [v0.1.0-beta.1](https://github.com/dev-sutriadi/oldraspi-picviewer/releases/tag/v0.1.0-beta.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified |
 | Browser Mini | [oldraspi-browser-mini](https://github.com/dev-sutriadi/oldraspi-browser-mini) | `rbrowse` | [nightly](https://github.com/dev-sutriadi/oldraspi-browser-mini/releases/tag/nightly) | Build workflow succeeded; ARMv6 musl binary, optional Cloudflare Worker archive, desktop entry, SHA256SUMS | Not verified |
 | Solitaire | [oldraspi-solitaire](https://github.com/dev-sutriadi/oldraspi-solitaire) | `rsol` | [nightly](https://github.com/dev-sutriadi/oldraspi-solitaire/releases/tag/nightly) | Build workflow succeeded; ARMv6 and x86_64 binaries, desktop entry, SHA256SUMS | Not verified; README measurements are QEMU/Xvfb, not physical Pi |
-| Marberry | [oldraspi-marberry](https://github.com/dev-sutriadi/oldraspi-marberry) | `rmberry` | [v0.1.0-beta.9](https://github.com/dev-sutriadi/oldraspi-marberry/releases/tag/v0.1.0-beta.9) | ARMv6 Alpine musl beta asset and SHA-256 file published; latest observed workflow was still in progress after a preceding failure | Not verified; QEMU ARM1176 checks do not validate physical X11 |
+| Marberry | [oldraspi-marberry](https://github.com/dev-sutriadi/oldraspi-marberry) | `rmberry` | [v0.1.0-beta.32](https://github.com/dev-sutriadi/oldraspi-marberry/releases/tag/v0.1.0-beta.32) | Alpine 3.25 ARMv6/armhf build; ELF reports CPU v6KZ, VFPv2, Thumb-1; `qemu-arm-static -cpu arm1176` self-test passed; release includes binary archive and SHA-256; `rmberry-0.1.0_beta32-r0.apk` built, signed APKINDEX updated, and Pages deployment succeeded | Not verified; QEMU validates startup/ABI, not physical X11 rendering |
 
 ## Planned / not yet selected
 
@@ -42,8 +42,8 @@ Build-verified does not mean device-tested or integrated. No physical Pi 1 test 
 5. Marberry's executable and command must remain `rmberry`, not `marberry`.
 6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
 7. CI success, QEMU checks, and published assets do not validate X11 rendering, keyboard/mouse input, memory use, or stability on physical Pi 1 hardware.
-8. The Marberry README's example tag still says `v0.1.0-beta.22`, while the latest visible release is `v0.1.0-beta.9`. Refresh the example to avoid a broken download command. The latest observed Build and Release runs both failed, so investigate the workflow before treating beta.9 as the current build baseline.
-9. The apkrepo README declares package entries for `rfm`, `rpad`, `rsol`, and `rmberry`. This audit did not independently verify the live signed APKINDEX and downloadable APK files, so this is repository documentation evidence only—not confirmation that those packages are currently installable from the public repository.
+8. Marberry README now resolves the latest GitHub Release tag dynamically, so the install instructions do not become stale after a new beta.
+9. Marberry's APK package is independently verified for Alpine 3.25 armhf: the successful apkrepo workflow built `rmberry-0.1.0_beta32-r0.apk`, regenerated and signed `APKINDEX.tar.gz`, and completed the GitHub Pages deployment. This verifies the publication pipeline; installation on the physical Pi still needs user-side confirmation.
 
 ## Suggested integration order
 
