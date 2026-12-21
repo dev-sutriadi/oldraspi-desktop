@@ -2,30 +2,42 @@
 
 Cross-repository tasks belong here. Application-specific coding tasks remain in their own repositories and should be linked when they affect desktop integration.
 
-## Immediate
-- [ ] Audit all existing application repositories, branches, tags, workflows, dependencies, and release assets.
-- [ ] Verify exact Raspberry Pi 1 model/RAM and Alpine/X11 environment.
-- [ ] Confirm installed window manager and session startup method.
-- [ ] Verify current Alpine release, kernel, display depth, and memory from device output.
-- [ ] Recheck calculator dynamic-loading issue and current fix.
-- [ ] Complete file manager refactor and device test.
-- [ ] Inspect latest text editor progress and release.
-- [ ] Reconcile apkrepo README package list with the recipes present on branch repo.
-- [ ] Resolve the Tetris executable/package naming discrepancy (rtris project command versus rtetris in current APKBUILD).
-- [ ] Verify public APKINDEX and package availability before marking any application as APK-published.
-- [ ] Maintain one application test matrix including GitHub Release, APK publication, device test, and desktop integration as separate fields.
+## Audit completed 2026-12-21
+- [x] Discover actual OldRaspi application repositories.
+- [x] Inspect README/Cargo metadata and visible release assets for seven applications.
+- [x] Inspect recent GitHub Actions run status where available.
+- [x] Correct repository and executable names in APPLICATIONS.md.
+- [ ] Verify Browser Mini's non-main default branch is intentional.
+- [ ] Verify File Manager's release tag/commit relationship to the default branch.
+- [ ] Recheck Marberry workflow after its in-progress run completes.
+- [ ] Inspect the APK repository to determine which applications are published and indexed.
 
-## Desktop shell
-- [ ] Select smallest useful prototype scope.
-- [ ] Define desktop-entry discovery and launch behavior.
-- [ ] Prototype launcher without a heavyweight GUI toolkit.
+## Physical Raspberry Pi 1 validation — highest priority
+- [ ] Capture exact Pi model/RAM, Alpine release, kernel, X11 version, resolution/depth, and window manager.
+- [ ] Test RFM v0.1.0-preview.80 on the actual device.
+- [ ] Test RPad v0.3.0 on the actual device.
+- [ ] Test Calculator v0.2.0-rc.1 and explicitly verify whether the previous dynamic-loading issue is resolved.
+- [ ] Test Picture Viewer v0.1.0-beta.1 on the actual device.
+- [ ] Test Browser Mini nightly on the actual device, including direct-mode limitations.
+- [ ] Test Solitaire nightly on the actual device.
+- [ ] Test Marberry v0.1.0-beta.9 on the actual device.
+- [ ] Record startup, functional, stability, and memory observations in TESTING.md or a linked report.
+- [ ] Do not mark an app Device tested until evidence is recorded.
+
+## Desktop integration
+- [ ] Inspect desktop entry contents for all candidate applications.
+- [ ] Confirm executable names and install paths; preserve `rmberry` for Marberry.
+- [ ] Confirm which applications are installed through APK packages versus manual release assets.
+- [ ] Define application discovery and launch behavior from desktop entry metadata.
+- [ ] Prototype the launcher only after foundational applications have device-test results.
+
+## Shell and window manager
+- [ ] Verify installed window manager and current X11 session startup.
+- [ ] Select the smallest useful shell prototype scope.
 - [ ] Test X11 window/task discovery with the verified window manager.
 - [ ] Add a minimal panel after launcher behavior is stable.
 
-## Release and distribution
-- [ ] Ensure every testable application build has a GitHub Release with ARMv6 asset, SHA-256, changelog, and test instructions.
-- [ ] Ensure application tag workflows create and push tags; do not use local Git tag/push for release automation.
-- [ ] Provide central apkrepo maintainer with immutable source commit and complete packaging metadata.
-- [ ] Confirm monotonically increasing APK package versions for updates.
-- [ ] Verify signed public APKINDEX and package before documenting apk add availability.
-- [ ] Document installation and rollback for desktop preview.
+## Release and documentation
+- [ ] Document installation and rollback for the desktop preview.
+- [ ] Add a tag-triggered release workflow when shell implementation is ready.
+- [ ] Publish checksums and direct asset links.
