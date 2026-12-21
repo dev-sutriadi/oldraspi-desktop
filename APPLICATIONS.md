@@ -14,7 +14,7 @@ This inventory covers the application repositories under dev-sutriadi that belon
 | Picture Viewer | `rpv` | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
 | Solitaire | `rsol` | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
 | Tetris | `rtris` | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.1 (binary rename pending) | Puzzle game | Naming standard is `rtris`; current repository assets/source still use `oldraspi-tetris` and require migration. Physical-device validation not recorded. |
-| Marberry | `rmberry` | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 (binary rename pending next release) | Retro platform game | Existing beta asset was built as `marberry`; source package and next-release workflow are being renamed to `rmberry`. Do not treat beta.5 as compliant. No APKBUILD exists in the public apk repo yet. |
+| Marberry | `rmberry` | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.13 | Retro platform game | ARMv6 release published with `rmberry` binary and `rmberry.desktop` (Exec=rmberry); CI passed. No APKBUILD exists in the public apk repo yet; physical-device validation pending. |
 | Browser Mini | `rbrowse` | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
 
 ## Supporting repositories
