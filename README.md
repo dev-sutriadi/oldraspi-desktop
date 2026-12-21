@@ -8,13 +8,25 @@ A lightweight desktop environment and native application ecosystem for the origi
 - Prefer Rust for new native components and suitable ports.
 - Minimize memory use, CPU load, startup time, background services, and dependencies.
 - Treat real-device testing as the authority for compatibility.
-- Publish testable binaries through Git tags and GitHub Releases, with checksums and direct usage instructions.
+- Publish every testable application build as a GitHub Release and distribute it through the central Alpine APK repository as soon as its package is published and verified.
 
 ## Initial target
-The reported target is Raspberry Pi 1 / ARMv6, Alpine Linux, kernel 6.18.68-0-rpi, and X11. This is a working profile, not proof that every component has been tested on that exact setup. See TESTING.md.
+The reported target is Raspberry Pi 1 / ARMv6, Alpine Linux 3.25, armhf packages, and X11. The reported kernel is 6.18.68-0-rpi. These are target details, not proof that every component has been tested on that exact setup. See TESTING.md.
 
 ## Repository responsibilities
-This is the umbrella repository for architecture, roadmap, integration contracts, design rules, testing procedures, decisions, and desktop-shell development. Individual applications retain their own source repositories, CI, tags, and releases.
+This is the umbrella repository for architecture, roadmap, integration contracts, design rules, testing procedures, decisions, and desktop-shell development. Individual applications retain their own source repositories, CI, tags, and GitHub Releases.
+
+Alpine package recipes and repository publication are centrally managed in [dev-sutriadi/apkrepo](https://github.com/dev-sutriadi/apkrepo). Application repositories must not create or maintain APKBUILD files independently unless explicitly requested. They must provide release/source metadata and runtime/build dependency information to the central packaging maintainer.
+
+## Distribution policy
+1. Every build suitable for testing must be published as a GitHub Release, including preview, nightly, alpha, beta, release-candidate, and stable builds.
+2. Create and push release tags through the application's GitHub Actions workflow, not local Git commands.
+3. Attach the ARMv6-compatible binary, SHA-256 checksum, changelog, and copy-paste usage/test instructions.
+4. The central apkrepo maintainer updates APKBUILD, builds/signs packages, publishes the APK index, and verifies public availability.
+5. Package versions must increase monotonically so apk upgrade can deliver updates.
+6. Do not claim APK availability until the public package and signed APKINDEX have been verified.
+
+See [docs/apkrepo-integration.md](docs/apkrepo-integration.md) for the cross-project contract.
 
 ## Documentation
 - ROADMAP.md — phased plan and exit criteria
@@ -27,16 +39,17 @@ This is the umbrella repository for architecture, roadmap, integration contracts
 - TODO.md — cross-project task list
 - docs/desktop-shell.md — shell scope
 - docs/window-management.md — window manager strategy
-- docs/application-integration.md — integration contract
+- docs/application-integration.md — application integration contract
+- docs/apkrepo-integration.md — central APK distribution contract
 - docs/performance.md — measurement policy
 
 ## Current status
 Foundation and integration planning. Existing applications have different implementation and validation states. The desktop shell described here is a target, not a completed product.
 
 ## Working rules
-1. Inspect related project work before creating a new component.
+1. Inspect related project work and current repository instructions before creating a new component.
 2. Record significant architecture changes in DECISIONS.md.
-3. Distinguish build success from actual Raspberry Pi testing.
-4. Every testable release should have a tag, direct release assets, SHA-256 checksum, and copy-paste device instructions.
+3. Distinguish build success, GitHub Release publication, APK repository publication, real-device testing, and desktop integration.
+4. Keep application source/release responsibility separate from central APK packaging responsibility.
 
 No repository license has been selected yet.
