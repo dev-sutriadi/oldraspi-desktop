@@ -1,28 +1,54 @@
-# Applications
+# Application Inventory
 
-Keep this inventory evidence-based. Update it after repository audit and device tests.
+Last repository inventory audit: 2026-12-21 (GitHub public repository and Release metadata).
 
-| Application | Repository | Role | Current status |
-|---|---|---|---|
-| File Manager | https://github.com/dev-sutriadi/oldraspi-file-manager | File browsing | Existing project; audit and device validation required |
-| Text Editor | https://github.com/dev-sutriadi/oldraspi-text-editor | Text/source editing | Existing project; audit and device validation required |
-| Calculator | https://github.com/dev-sutriadi/oldraspi-calculator | Calculator | Existing project; previously reported dynamic-loading issue; verify current fix |
-| Picture Viewer | Repository URL to verify | Image viewing | Candidate; implementation status to verify |
-| Terminal | Not selected | Shell access in a GUI window | Evaluate existing lightweight options first |
-| Settings | Not created | Desktop/session configuration | Later phase |
+This inventory covers the application repositories under dev-sutriadi that belong to or are relevant to the Raspi + Alpine + Rust App project. A published ARMv6 asset is evidence of a release artifact, not proof that it has been executed successfully on physical Raspberry Pi 1 hardware.
+
+## Applications
+
+| Application | Repository | Latest published release | Role | Inventory status |
+|---|---|---|---|---|
+| File Manager (rfm) | https://github.com/dev-sutriadi/oldraspi-fileman | v0.1.0-preview.80 | File browsing and file operations | ARMv6 release asset published; physical-device validation not recorded. Filesystem safety refactor and archive support remain follow-up work. |
+| Text Editor (rpad) | https://github.com/dev-sutriadi/oldraspi-text-editor | v0.3.0 | Text/source editing | ARMv6 release asset published; physical-device validation not recorded. |
+| Calculator | https://github.com/dev-sutriadi/oldraspi-kalkulator | v0.2.0-rc.1 | Calculator | ARMv6 release asset published; physical-device validation not recorded. Recheck the earlier dynamic-loading concern on target. |
+| Picture Viewer (rpv) | https://github.com/dev-sutriadi/oldraspi-picviewer | v0.1.0-beta.1 | Image viewing | ARMv6 release asset published; physical-device validation not recorded. |
+| Solitaire (rsol) | https://github.com/dev-sutriadi/oldraspi-solitaire | nightly | Card game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
+| Tetris | https://github.com/dev-sutriadi/oldraspi-tetris | v0.1.0-alpha.1 | Puzzle game | ARMv6 and x86_64 release assets published; physical-device validation not recorded. |
+| Marberry | https://github.com/dev-sutriadi/oldraspi-marberry | v0.1.0-beta.5 | Application role to confirm from project README | ARMv6 Alpine/musl release asset published; APK packaging workflow has had a feature-flag failure and needs correction/retest. |
+| Browser Mini (rbrowse) | https://github.com/dev-sutriadi/oldraspi-browser-mini | nightly | Lightweight browser | ARMv6 release asset and proxy-worker archive published; physical-device validation not recorded. Default branch is currently claude/project-thread-q23unj; review branch strategy before treating it as a stable mainline project. |
+
+## Supporting repositories
+
+| Repository | Responsibility | Status |
+|---|---|---|
+| https://github.com/dev-sutriadi/oldraspi-desktop | Desktop architecture, roadmap, integration contract, and future shell | Documentation repository; no published release found in this audit. |
+| https://github.com/dev-sutriadi/apkrepo | Alpine APK packaging and public repository publication | Packaging/distribution infrastructure, not a user application. Verify public APKINDEX and package installation independently from GitHub Actions build results. |
+
+## Planned desktop components
+
+| Component | Status | Notes |
+|---|---|---|
+| Terminal | Not selected | Evaluate existing lightweight Alpine/X11 terminal options before writing a replacement. |
+| Desktop launcher / shell | Planned | Follow the roadmap; start with .desktop discovery and launching rather than replacing the window manager. |
+| Panel / task list / clock | Planned | Later shell milestones. |
+| Settings | Not created | Later phase; keep scope minimal. |
 
 ## Status vocabulary
+
 - Planned: no implementation.
 - In development: implementation is changing.
-- Build verified: intended target build succeeds.
-- Device tested: stated release executed on actual Raspberry Pi hardware.
-- Integrated: launcher discovery, launch, window behavior, and exit tested.
-- Blocked: specific reproducible issue prevents progress.
+- Release published: a GitHub Release and its assets are visible.
+- Build verified: the intended target build succeeded in a reproducible workflow.
+- Device tested: the stated release was executed on actual Raspberry Pi hardware; record model, OS, date, and observations.
+- Integrated: launcher discovery, launch, window behavior, and exit were tested within the desktop session.
+- Blocked: a reproducible issue prevents progress.
 
-Build-verified does not mean device-tested or integrated.
+A release asset or successful CI build does not imply device-tested or integrated status.
 
-## Audit fields
-For each repository record default branch, latest commit/tag, workflow, target triple, ABI/libc assumptions, dynamic dependencies, install paths, desktop entry, CLI arguments, device test date/environment, startup time, RSS observations, and known issues.
+## Audit fields to maintain
+
+For every application, record default branch, latest commit/tag, release assets, workflow result, target triple, ARM/ABI/libc assumptions, dynamic dependencies, install paths, desktop entry, CLI arguments, APK package/version and public APKINDEX status, device test date/environment, startup time, RSS observations, and known issues.
 
 ## Integration expectations
-Graphical applications should install a desktop entry with accurate Name, Exec, Type, and optional Icon/Categories fields; use stable executable names; provide useful errors; avoid root for normal use; and document runtime dependencies. See docs/application-integration.md.
+
+Graphical applications should install a desktop entry with accurate Name, Exec, and Type fields plus optional Icon/Categories; use stable executable names; provide useful errors; avoid root for normal use; and document runtime dependencies. Build-verified, device-tested, and integrated are separate states.
