@@ -6,7 +6,7 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 
 | Application | Repository | Executable | Latest visible release | CI/build evidence | Pi 1 physical test |
 |---|---|---|---|---|---|
-| File Manager (RFM) | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [nightly](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/nightly) (main); [v0.1.0-preview.88](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.1.0-preview.88) | ARMv6 build and verification succeeded; filesystem tests passed (14 tests). Main nightly now opens JPEG/PNG/BMP/GIF with `rpv` by default and falls back to `xdg-open` if RPV is unavailable; release includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified; viewer launch/window behavior needs Pi 1 test |
+| File Manager (RFM) | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [v0.1.0-preview.95](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.1.0-preview.95); [nightly](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/nightly) (main) | ARMv6 build and verification succeeded; filesystem tests passed (14 tests). Main nightly opens JPEG/PNG/BMP/GIF with `rpv` by default and falls back to `xdg-open` if RPV is unavailable; preview.95 includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified; viewer launch/window behavior needs Pi 1 test |
 | Text Editor (RPad) | [oldraspi-text-editor](https://github.com/dev-sutriadi/oldraspi-text-editor) | `rpad` | [v0.3.2](https://github.com/dev-sutriadi/oldraspi-text-editor/releases/tag/v0.3.2) | ARMv6 workflow succeeded (x86_64 tests, ARMv6 build, ARMv6 CPU verification); release includes ARMv6 musl binary, desktop entry, SHA256SUMS. Menu uses DejaVu Sans with Alpine font path; editor remains DejaVu Sans Mono; glyph advance width unified | v0.3.0 functional tests reported passed; v0.3.1 physical test exposed clipped final menu glyph and monospace menu; v0.3.2 awaits physical Pi 1 retest |
 | Calculator | [oldraspi-kalkulator](https://github.com/dev-sutriadi/oldraspi-kalkulator) | `rpi-calculator` | [v0.2.0-rc.1](https://github.com/dev-sutriadi/oldraspi-kalkulator/releases/tag/v0.2.0-rc.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified; previous dynamic-loading issue requires device retest |
 | Picture Viewer (RPV) | [oldraspi-picviewer](https://github.com/dev-sutriadi/oldraspi-picviewer) | `rpv` (planned APK command); `oldraspi-picture-viewer` (upstream binary) | [v0.1.0-beta.10](https://github.com/dev-sutriadi/oldraspi-picviewer/releases/tag/v0.1.0-beta.10) | ARMv6 hard-float musl build and ELF verification succeeded; replaced minifb with x11rb backend matching RFM's X11 approach; release includes ARMv6 musl tarball and SHA-256 file | Not verified; X11 window creation and RFM invocation need Pi 1 test |
@@ -31,19 +31,20 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 - **Integrated:** desktop discovery, launch, window behavior, and exit have been tested.
 - **Blocked:** a reproducible issue prevents progress.
 
-Build-verified does not mean device-tested or integrated. No physical Pi 1 test evidence was confirmed for the applications in this audit.
+Build-verified does not mean device-tested. No physical Pi 1 test evidence was confirmed for the applications in this audit.
 
 ## Audit notes
 
 1. Actual repository names are used above. The file manager repository is `oldraspi-fileman`; the calculator repository is `oldraspi-kalkulator`.
 2. Browser Mini's default branch is `claude/project-thread-q23unj`, not `main`. Verify that this is intentional before changing its workflow or integrating it.
-3. File Manager's latest preview release v0.1.0-preview.94 is built from `refactor/architecture-v2`; PR #1 remains open and unmerged. Trash restore UI and physical Pi 1 validation remain pending.
+3. File Manager's latest preview release is v0.1.0-preview.95, built from commit `c8f8ea6469170aed024d99e3422b046353bf72c7`; PR #1 remains open and unmerged. Trash restore UI and physical Pi 1 validation remain pending.
 4. Calculator v0.2.0-rc.1 is newer than its v0.1.x releases and its visible workflow runs succeeded, but the previous dynamic-loading issue still needs device-side retesting.
 5. Marberry's executable and command must remain `rmberry`, not `marberry`.
 6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
 7. CI success, QEMU checks, and published assets do not validate X11 rendering, keyboard/mouse input, memory use, or stability on physical Pi 1 hardware.
 8. Marberry README now resolves the latest GitHub Release tag dynamically, so the install instructions do not become stale after a new beta.
 9. Marberry's APK package is independently verified for Alpine 3.25 armhf: the successful apkrepo workflow built `rmberry-0.1.0_beta32-r0.apk`, regenerated and signed `APKINDEX.tar.gz`, and completed the GitHub Pages deployment. This verifies the publication pipeline; installation on the physical Pi still needs user-side confirmation.
+10. The apkrepo recipes now target RFM preview.95 (`rfm-0.1.0_git20261222-r3`) and RPad v0.3.2 (`rpad-0.3.2-r0`). Their repository build/deployment workflows are in progress; do not treat these package versions as published until the workflow succeeds.
 
 ## Suggested integration order
 
