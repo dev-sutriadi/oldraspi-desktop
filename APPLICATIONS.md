@@ -1,12 +1,12 @@
 # Applications
 
-Inventory audited against public GitHub repositories and visible Releases/Actions state on **2026-12-21**. Release/build status is not proof of physical Raspberry Pi testing.
+Inventory audited against public GitHub repositories and visible Releases/Actions state on **2026-12-22**. Release/build status is not proof of physical Raspberry Pi testing.
 
 ## Existing applications
 
 | Application | Repository | Executable | Latest visible release | CI/build evidence | Pi 1 physical test |
 |---|---|---|---|---|---|
-| File Manager (RFM) | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [v0.1.0-preview.80](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.1.0-preview.80) | ARMv6 workflow succeeded on `refactor/architecture-v2`; release includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified |
+| File Manager (RFM) | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [v0.1.0-preview.88](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.1.0-preview.88) | ARMv6 build and verification succeeded; filesystem tests passed (14 tests); release includes ARMv6 musl binary, desktop entry, SHA256SUMS. New behavior: Delete to Trash, Shift+Delete with confirmation, TAR/TAR.GZ archive creation | Not verified |
 | Text Editor (RPad) | [oldraspi-text-editor](https://github.com/dev-sutriadi/oldraspi-text-editor) | `rpad` | [v0.3.0](https://github.com/dev-sutriadi/oldraspi-text-editor/releases/tag/v0.3.0) | ARMv6 workflow succeeded; release includes ARMv6 musl binary, desktop entry, SHA256SUMS | Not verified |
 | Calculator | [oldraspi-kalkulator](https://github.com/dev-sutriadi/oldraspi-kalkulator) | `rpi-calculator` | [v0.2.0-rc.1](https://github.com/dev-sutriadi/oldraspi-kalkulator/releases/tag/v0.2.0-rc.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified; previous dynamic-loading issue requires device retest |
 | Picture Viewer | [oldraspi-picviewer](https://github.com/dev-sutriadi/oldraspi-picviewer) | `oldraspi-picture-viewer` | [v0.1.0-beta.1](https://github.com/dev-sutriadi/oldraspi-picviewer/releases/tag/v0.1.0-beta.1) | Build and Release workflows succeeded; release includes ARMv6 musl tarball and SHA-256 file | Not verified |
@@ -37,7 +37,7 @@ Build-verified does not mean device-tested or integrated. No physical Pi 1 test 
 
 1. Actual repository names are used above. The file manager repository is `oldraspi-fileman`; the calculator repository is `oldraspi-kalkulator`.
 2. Browser Mini's default branch is `claude/project-thread-q23unj`, not `main`. Verify that this is intentional before changing its workflow or integrating it.
-3. File Manager's latest observed successful ARMv6 workflow was on `refactor/architecture-v2`, while the repository default branch is `main`. Confirm that its release tag points to the intended reviewed commit.
+3. File Manager's latest preview release v0.1.0-preview.88 is built from `refactor/architecture-v2`; PR #1 remains open and unmerged. Trash restore UI and physical Pi 1 validation remain pending.
 4. Calculator v0.2.0-rc.1 is newer than its v0.1.x releases and its visible workflow runs succeeded, but the previous dynamic-loading issue still needs device-side retesting.
 5. Marberry's executable and command must remain `rmberry`, not `marberry`.
 6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
