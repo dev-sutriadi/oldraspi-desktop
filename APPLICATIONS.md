@@ -37,7 +37,7 @@ Build-verified does not mean device-tested or integrated. No physical Pi 1 test 
 
 1. Actual repository names are used above. The file manager repository is `oldraspi-fileman`; the calculator repository is `oldraspi-kalkulator`.
 2. Browser Mini's default branch is `claude/project-thread-q23unj`, not `main`. Verify that this is intentional before changing its workflow or integrating it.
-3. File Manager's latest preview release v0.1.0-preview.88 is built from `refactor/architecture-v2`; PR #1 remains open and unmerged. Trash restore UI and physical Pi 1 validation remain pending.
+3. File Manager's latest preview release v0.1.0-preview.94 is built from `refactor/architecture-v2`; PR #1 remains open and unmerged. Trash restore UI and physical Pi 1 validation remain pending.
 4. Calculator v0.2.0-rc.1 is newer than its v0.1.x releases and its visible workflow runs succeeded, but the previous dynamic-loading issue still needs device-side retesting.
 5. Marberry's executable and command must remain `rmberry`, not `marberry`.
 6. Browser Mini and Solitaire currently expose nightly releases rather than a numbered stable release in the latest visible release listing.
