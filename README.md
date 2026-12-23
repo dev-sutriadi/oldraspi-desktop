@@ -53,3 +53,7 @@ Foundation and integration planning. Existing applications have different implem
 4. Keep application source/release responsibility separate from central APK packaging responsibility.
 
 No repository license has been selected yet.
+
+## Project responsibilities
+
+See [PROJECT-RESPONSIBILITIES.md](PROJECT-RESPONSIBILITIES.md) for this repository's ownership, work boundaries, release requirements, and hand-off rules within the Raspi + Alpine + Rust App ecosystem.
