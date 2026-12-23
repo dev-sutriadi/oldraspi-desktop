@@ -32,6 +32,8 @@ Use real executable names and installed icon paths; do not copy the example blin
 Document argument format and ensure desktop entry passes file paths safely. Add MIME associations only after implemented and tested.
 
 ## Metadata and dependencies
+Use the shared DejaVu fonts described in DESIGN.md, declare `font-dejavu` as a runtime dependency, and do not bundle fonts.
+
 Prefer small application-specific icons. Document dynamic libraries, environment variables, fonts, and external utilities.
 
 ## Integration test
