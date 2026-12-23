@@ -30,3 +30,7 @@
 ## D-010 — Centralized Alpine APK packaging
 **Status:** Accepted. Only dev-sutriadi/apkrepo owns APKBUILD recipes, package builds, signing, APKINDEX generation, and publication. Application repositories provide immutable source references and technical metadata; they do not maintain APKBUILD unless explicitly requested.
 **Rationale:** A single packaging authority prevents divergent APKBUILD conventions, dependency declarations, package versions, and repository publication workflows.
+
+## D-011 — Own Rust desktop in stages, replacing IceWM
+**Status:** Accepted (requested by the project owner, 2026-12-24). The goal is a self-made Rust desktop with a classic Windows NT look that fully replaces IceWM. Stage 1 is a taskbar (`rdesk`) running on top of IceWM; the window manager follows after the taskbar is verified on a physical Pi 1. This supersedes the custom window manager restriction in D-006; IceWM remains the fallback until then.
+**Source location:** `rdesk` lives in this repository, as README assigns desktop-shell development here.

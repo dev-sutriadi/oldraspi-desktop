@@ -20,7 +20,7 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 |---|---|
 | Terminal emulator | No repository selected; evaluate existing lightweight Alpine/X11 options first |
 | Desktop Settings | Not implemented; later roadmap phase |
-| Desktop Shell | Design documented in this repository; implementation not started |
+| Desktop Shell (`rdesk`) | Stage 1, the taskbar, is implemented in this repository; QEMU-tested, no physical Pi 1 test yet. See [docs/rdesk.md](docs/rdesk.md) |
 
 ## Status vocabulary
 

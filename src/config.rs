@@ -1,0 +1,85 @@
+//! Settings and interface language.
+
+use crate::apps;
+
+pub struct Config {
+    pub terminal: Vec<String>,
+    pub logout: Vec<String>,
+    pub reboot: Vec<String>,
+    pub poweroff: Vec<String>,
+    /// Two-letter interface language: "id" (default) or "en".
+    pub lang: &'static str,
+}
+
+impl Config {
+    pub fn load() -> Self {
+        let lang = ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
+            .unwrap_or_default();
+        let words = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        let mut c = Config {
+            terminal: words("xterm"),
+            logout: words("icesh logout"),
+            // sudo asks for the password in the terminal, so no root rights are handed out.
+            reboot: words("xterm -e sudo reboot"),
+            poweroff: words("xterm -e sudo poweroff"),
+            lang: if lang.starts_with("en") { "en" } else { "id" },
+        };
+        let user = std::env::var("XDG_CONFIG_HOME")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .or_else(|| std::env::var("HOME").ok().map(|h| h + "/.config"));
+        c.read("/etc/xdg/rdesk/rdesk.conf");
+        if let Some(d) = user {
+            c.read(&format!("{d}/rdesk/rdesk.conf"));
+        }
+        c
+    }
+
+    fn read(&mut self, path: &str) {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            self.apply(&text, path);
+        }
+    }
+
+    fn apply(&mut self, text: &str, path: &str) {
+        for line in text.lines().map(str::trim) {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (k, v) = line.split_once('=').unwrap_or((line, ""));
+            let slot = match k.trim() {
+                "terminal" => &mut self.terminal,
+                "logout" => &mut self.logout,
+                "reboot" => &mut self.reboot,
+                "poweroff" => &mut self.poweroff,
+                _ => {
+                    eprintln!("rdesk: {path}: unknown setting: {line}");
+                    continue;
+                }
+            };
+            match apps::split_exec(v.trim(), "") {
+                Some(argv) => *slot = argv,
+                None => eprintln!("rdesk: {path}: bad command: {line}"),
+            }
+        }
+    }
+
+    pub fn tr(&self, id: &'static str, en: &'static str) -> &'static str {
+        if self.lang == "en" { en } else { id }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_override_defaults_and_bad_lines_are_ignored() {
+        let mut c = Config::load();
+        c.apply("# x\nterminal = st -f \"a b\"\nnope=1\nreboot=\n", "test");
+        assert_eq!(c.terminal, ["st", "-f", "a b"]);
+        assert!(!c.reboot.is_empty());
+    }
+}
