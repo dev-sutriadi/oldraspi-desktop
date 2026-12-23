@@ -73,7 +73,7 @@ This repository is the authoritative home for ecosystem architecture, roadmap, s
 - Coordinate changes across app repositories, raspi-lite, and apkrepo; do not take over their implementation work.
 
 ### Must not do here
-- Do not place application source code here.
+- Do not place application source code here. The desktop shell `rdesk` is the one exception (D-011).
 - Do not build or release the OS image here.
 - Do not create APKBUILDs, sign APKs, or publish APKINDEX here.
 - Do not mark an app device-tested or published without evidence.
