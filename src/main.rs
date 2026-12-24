@@ -31,6 +31,9 @@ use x11rb::CURRENT_TIME;
 
 const BAR_H: i32 = 28;
 const START_W: i32 = 64;
+const TIP_DELAY: Duration = Duration::from_millis(500);
+/// How long a program started from the clock is watched for rejecting its options.
+const PROBE: Duration = Duration::from_secs(3);
 const TASK_MAX: i32 = 160;
 /// How long the pointer rests on a menu item before its submenu opens.
 const SUBMENU_DELAY: Duration = Duration::from_millis(200);
@@ -53,6 +56,7 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   screenshot = rpaint --screenshot
 
 Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot.
+The clock: click for the calendar, right click to set date and time, hover for the date.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
 struct Desk {
@@ -82,6 +86,11 @@ struct Desk {
     apps: Vec<apps::App>,
     stamp: Option<Vec<Option<std::time::SystemTime>>>,
     children: Vec<Child>,
+    /// Just started programs that are expected to understand a given option.
+    probes: Vec<(Child, Vec<String>, Instant)>,
+    /// When to show the date above the clock.
+    tip_at: Option<Instant>,
+    tip: Option<Tip>,
     keys: Vec<(Keycode, Keysym)>,
     /// Present when rdesk manages the windows itself.
     wm: Option<Wm>,
@@ -143,7 +152,7 @@ impl Desk {
         let bar = x.window(
             Rect::new(0, screen.1 - BAR_H, screen.0, BAR_H),
             false,
-            EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE,
+            EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE | EventMask::POINTER_MOTION | EventMask::LEAVE_WINDOW,
         )?;
         let mut d = Desk {
             f,
@@ -167,6 +176,9 @@ impl Desk {
             apps: Vec::new(),
             stamp: None,
             children: Vec::new(),
+            probes: Vec::new(),
+            tip_at: None,
+            tip: None,
             keys: Vec::new(),
             wm: None,
             quit: false,
@@ -197,6 +209,11 @@ impl Desk {
         }
         self.load_keys()?;
         self.grab_keys()?;
+        // As the whole desktop we also put back what the user chose in the Control Panel.
+        if manage && apps::installed("rcontrol") {
+            self.x.conn.flush()?;
+            drop(self.spawn(&["rcontrol".to_string(), "--restore".to_string()]));
+        }
         self.refresh_tasks()
     }
 
@@ -291,7 +308,12 @@ impl Desk {
                     m.settle(&self.x, &mut self.f, self.pointer.0, self.pointer.1)?;
                 }
             }
+            self.check_probes()?;
             self.children.retain_mut(|c| matches!(c.try_wait(), Ok(None)));
+            if self.tip_at.is_some_and(|t| t <= Instant::now()) {
+                self.tip_at = None;
+                self.show_tip()?;
+            }
             let wake = self.tick();
             self.draw();
             self.present()?;
@@ -307,20 +329,18 @@ impl Desk {
 
     /// Update the clock and return the milliseconds until it changes.
     fn tick(&mut self) -> i32 {
-        // SAFETY: plain libc calls with valid pointers; `tm` is fully written by localtime_r.
-        let tm = unsafe {
-            let now = libc::time(std::ptr::null_mut());
-            let mut tm = std::mem::zeroed();
-            libc::localtime_r(&now, &mut tm);
-            tm
-        };
+        let tm = local_time();
         self.clock = format!("{:02}:{:02}", tm.tm_hour, tm.tm_min);
         (60 - tm.tm_sec.min(59)) * 1000
     }
 
     fn wait(&self, mut ms: i32) -> Res<()> {
-        if let Some(t) = self.settle_at {
+        for t in [self.settle_at, self.tip_at].into_iter().flatten() {
             ms = ms.min(t.saturating_duration_since(Instant::now()).as_millis() as i32 + 1);
+        }
+        // Nothing wakes us when a child exits.
+        if !self.probes.is_empty() {
+            ms = ms.min(100);
         }
         let mut p = libc::pollfd { fd: self.x.conn.stream().as_raw_fd(), events: libc::POLLIN, revents: 0 };
         // SAFETY: one valid pollfd is passed.
@@ -342,6 +362,8 @@ impl Desk {
                     d.expose(&self.x)?;
                 } else if let Some(b) = self.runbox.as_ref().filter(|b| b.win == e.window) {
                     b.expose(&self.x)?;
+                } else if let Some(t) = self.tip.as_ref().filter(|t| t.win == e.window) {
+                    self.x.put_at(t.win, &t.canvas, 0, 0)?;
                 } else if let Some(m) = &self.menu {
                     m.expose(&self.x, e.window)?;
                 }
@@ -378,12 +400,20 @@ impl Desk {
             }
             Event::MotionNotify(e) => {
                 self.pointer = (e.root_x as i32, e.root_y as i32);
+                if self.menu.is_none() && e.event == self.bar {
+                    if !self.clock_rect().contains(e.event_x as i32, e.event_y as i32) {
+                        self.hide_tip()?;
+                    } else if self.tip.is_none() && self.tip_at.is_none() {
+                        self.tip_at = Some(Instant::now() + TIP_DELAY);
+                    }
+                }
                 if let Some(m) = &mut self.menu {
                     if m.hover(&self.x, &mut self.f, self.pointer.0, self.pointer.1)? {
                         self.settle_at = Some(Instant::now() + SUBMENU_DELAY);
                     }
                 }
             }
+            Event::LeaveNotify(e) if e.event == self.bar => self.hide_tip()?,
             Event::KeyPress(e) => self.key(e)?,
             Event::ClientMessage(e) if e.data.as_data32()[0] == self.x.a.WM_DELETE_WINDOW => {
                 if self.runbox.as_ref().is_some_and(|b| b.win == e.window) {
@@ -531,6 +561,7 @@ impl Desk {
     fn press(&mut self, e: ButtonPressEvent) -> Res<()> {
         let (px, py) = (e.root_x as i32, e.root_y as i32);
         self.pointer = (px, py);
+        self.hide_tip()?;
         if self.menu.is_some() {
             if let 4 | 5 = e.detail {
                 if let Some(m) = &mut self.menu {
@@ -577,6 +608,10 @@ impl Desk {
         if button == 1 && px < 2 + START_W {
             return self.open_start();
         }
+        // The right screen edge belongs to the clock in the same way.
+        if px >= self.clock_rect().x && py >= 2 {
+            return self.clock_press(button, px);
+        }
         let hit = self.layout().into_iter().find(|(_, r)| px >= r.x && px < r.x + r.w && py >= 2);
         let Some((i, r)) = hit else { return Ok(()) };
         let (win, on) = {
@@ -591,6 +626,45 @@ impl Desk {
             }
             _ => Ok(()),
         }
+    }
+
+    fn clock_press(&mut self, button: u8, px: i32) -> Res<()> {
+        match button {
+            // A second click closes the calendar: the program does that itself.
+            1 if !self.cfg.calendar.is_empty() => {
+                let argv = self.cfg.calendar.clone();
+                self.launch(argv)
+            }
+            3 if !self.cfg.datetime.is_empty() => {
+                let label = self.cfg.tr("Atur tanggal dan waktu", "Set date and time");
+                let items = vec![Item::new(label, Glyph::None, Action::DateTime)];
+                self.open_menu(items, (px, self.screen.1 - BAR_H + 4), false)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn show_tip(&mut self) -> Res<()> {
+        let tm = local_time();
+        let text = long_date(self.cfg.lang, tm.tm_wday, tm.tm_mday, tm.tm_mon, tm.tm_year + 1900);
+        let (w, h) = (self.f.width(&text, false) + 10, 20);
+        let r = Rect::new((self.screen.0 - w - 2).max(0), self.screen.1 - BAR_H - h, w, h);
+        let mut canvas = Canvas::new(w, h);
+        canvas.fill(Rect::new(0, 0, w, h), DARK);
+        canvas.fill(Rect::new(1, 1, w - 2, h - 2), TIP);
+        self.f.text(&mut canvas, 5, 3, &text, false, DARK);
+        let win = self.x.window(r, true, EventMask::NO_EVENT)?;
+        self.x.conn.map_window(win)?;
+        self.tip = Some(Tip { win, canvas });
+        Ok(())
+    }
+
+    fn hide_tip(&mut self) -> Res<()> {
+        self.tip_at = None;
+        if let Some(t) = self.tip.take() {
+            self.x.conn.destroy_window(t.win)?;
+        }
+        Ok(())
     }
 
     fn window_menu(&self, i: usize) -> Vec<Item> {
@@ -664,16 +738,58 @@ impl Desk {
         self.show(win)
     }
 
-    /// Start the screenshot program. If it cannot start, say why in the Run dialog.
     fn screenshot(&mut self) -> Res<()> {
         let argv = self.cfg.screenshot.clone();
-        let Err(e) = self.spawn(&argv) else { return Ok(()) };
-        let program = argv.first().map_or("", String::as_str);
-        let message = if program == "rpaint" && !apps::installed(program) {
-            self.cfg.tr("Pasang dulu: sudo apk add rpaint", "Install it first: sudo apk add rpaint").to_string()
-        } else {
-            e
-        };
+        self.launch(argv)
+    }
+
+    /// Start a helper program. If it cannot start, say why in the Run dialog.
+    fn launch(&mut self, argv: Vec<String>) -> Res<()> {
+        let Some((program, args)) = argv.split_first() else { return Ok(()) };
+        match Command::new(program).args(args).stdin(Stdio::null()).process_group(0).spawn() {
+            Ok(c) => {
+                self.probes.push((c, argv, Instant::now()));
+                Ok(())
+            }
+            Err(e) => {
+                eprintln!("rdesk: cannot start {program}: {e}");
+                let message = match package(program) {
+                    Some(p) if !apps::installed(program) => {
+                        format!("{} sudo apk add {p}", self.cfg.tr("Pasang dulu:", "Install it first:"))
+                    }
+                    _ => format!("{program}: {e}"),
+                };
+                self.complain(&argv, message)
+            }
+        }
+    }
+
+    /// An older version of a helper exits with status 2 when it does not know the option.
+    fn check_probes(&mut self) -> Res<()> {
+        let mut i = 0;
+        while i < self.probes.len() {
+            let (child, argv, started) = &mut self.probes[i];
+            match child.try_wait() {
+                Ok(None) if started.elapsed() < PROBE => i += 1,
+                Ok(None) => {
+                    let (child, ..) = self.probes.remove(i);
+                    self.children.push(child);
+                }
+                status => {
+                    let too_old = status.ok().flatten().and_then(|s| s.code()) == Some(2);
+                    let argv = std::mem::take(argv);
+                    self.probes.remove(i);
+                    if let Some(p) = argv.first().and_then(|a| package(a)).filter(|_| too_old) {
+                        let update = self.cfg.tr("Perbarui dulu:", "Update it first:");
+                        self.complain(&argv, format!("{update} sudo apk add -u {p}"))?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn complain(&mut self, argv: &[String], message: String) -> Res<()> {
         self.close_menu()?;
         self.open_run()?;
         let Some(b) = &mut self.runbox else { return Ok(()) };
@@ -806,6 +922,10 @@ impl Desk {
                 match a {
                     Action::Run(argv) => drop(self.spawn(&argv)),
                     Action::Ask => self.open_run()?,
+                    Action::DateTime => {
+                        let argv = self.cfg.datetime.clone();
+                        self.launch(argv)?;
+                    }
                     Action::Exit if self.dialog.is_none() => {
                         let d = Dialog::open(&self.x, &mut self.f, &self.cfg, self.screen)?;
                         let win = d.win;
@@ -964,6 +1084,44 @@ impl Desk {
     }
 }
 
+/// The window that shows the date while the pointer rests on the clock.
+struct Tip {
+    win: Window,
+    canvas: Canvas,
+}
+
+fn local_time() -> libc::tm {
+    // SAFETY: plain libc calls with valid pointers; `tm` is fully written by localtime_r.
+    unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm = std::mem::zeroed();
+        libc::localtime_r(&now, &mut tm);
+        tm
+    }
+}
+
+/// The date in words, with `wday` counted from Sunday and `month` from 0.
+fn long_date(lang: &str, wday: i32, day: i32, month: i32, year: i32) -> String {
+    const ID: ([&str; 7], [&str; 12]) = (
+        ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"],
+        ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
+         "November", "Desember"],
+    );
+    const EN: ([&str; 7], [&str; 12]) = (
+        ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+         "November", "December"],
+    );
+    let (days, months) = if lang == "en" { EN } else { ID };
+    let (w, m) = (days[wday.rem_euclid(7) as usize], months[month.rem_euclid(12) as usize]);
+    if lang == "en" { format!("{w}, {m} {day}, {year}") } else { format!("{w}, {day} {m} {year}") }
+}
+
+/// The apk package that provides a helper program.
+fn package(program: &str) -> Option<&'static str> {
+    ["rpaint", "rclock", "rcontrol"].into_iter().find(|p| *p == program)
+}
+
 /// Character produced by a keysym, if any.
 fn key_char(sym: Keysym) -> Option<char> {
     match sym {
@@ -1016,6 +1174,12 @@ mod tests {
             }
         }
         assert_eq!(task_slots(900, 2), [(0, 160), (163, 160)]);
+    }
+
+    #[test]
+    fn dates_are_written_in_words() {
+        assert_eq!(long_date("id", 4, 24, 11, 2026), "Kamis, 24 Desember 2026");
+        assert_eq!(long_date("en", 4, 24, 11, 2026), "Thursday, December 24, 2026");
     }
 
     #[test]
