@@ -18,6 +18,12 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 | Ruztpi Solitaire | [oldraspi-solitaire](https://github.com/dev-sutriadi/oldraspi-solitaire) | `rsol` | [v0.3.0](https://github.com/dev-sutriadi/oldraspi-solitaire/releases/tag/v0.3.0) | APK `rsol-0.3.0-r0` in the signed public index; built by apkrepo for Alpine 3.25 armhf | Not verified |
 | Ruztpi Blocks | [oldraspi-blocks](https://github.com/dev-sutriadi/oldraspi-blocks) | `rblocks` | [v0.2.0](https://github.com/dev-sutriadi/oldraspi-blocks/releases/tag/v0.2.0) | APK `rblocks-0.2.0-r0` in the signed public index; replaces `rtetris` | Not verified |
 | Ruztpi Marberry | [oldraspi-marberry](https://github.com/dev-sutriadi/oldraspi-marberry) | `rmberry` | [v0.4.0](https://github.com/dev-sutriadi/oldraspi-marberry/releases/tag/v0.4.0) | APK `rmberry-0.4.0-r0` in the signed public index; built by apkrepo for Alpine 3.25 armhf | Not verified |
+| Ruztpi APK Manager | [oldraspi-apkman](https://github.com/dev-sutriadi/oldraspi-apkman) | `rapk` | v0.1.0 | APK `rapk-0.1.0-r0` in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Task Manager | [oldraspi-taskman](https://github.com/dev-sutriadi/oldraspi-taskman) | `rtask` | v0.1.0 | APK `rtask-0.1.0-r1` in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Clock | [oldraspi-clock](https://github.com/dev-sutriadi/oldraspi-clock) | `rclock` | v0.1.0 | APK `rclock-0.1.0-r0` in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Player | [oldraspi-mediaplayer](https://github.com/dev-sutriadi/oldraspi-mediaplayer) | `rplay` | v0.1.0 | Recipe merged in apkrepo; not yet in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Disk | [oldraspi-diskman](https://github.com/dev-sutriadi/oldraspi-diskman) | `rdisk` | v0.1.0 | Recipe merged in apkrepo; not yet in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi PDF | [oldraspi-pdfapp](https://github.com/dev-sutriadi/oldraspi-pdfapp) | `rpdf` | v0.1.0 | APK `rpdf-0.1.0-r0` in the public index (checked 2026-12-24); needs `mupdf-tools`; tested in ARM1176 emulation | Not verified |
 
 ## Status vocabulary
 
