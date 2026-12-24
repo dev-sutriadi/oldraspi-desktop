@@ -32,6 +32,13 @@ The name shown in menus, window titles, `.desktop` `Name=`, About text, and docu
 | `rsol` | Ruztpi Solitaire | `solitaire` |
 | `rblocks` | Ruztpi Blocks | `blocks` |
 | `rmberry` | Ruztpi Marberry | `marberry` |
+| `rpaint` | Ruztpi Paint | `ruztpi-paint` (in the application's repository) |
+| `rapk` | Ruztpi APK Manager | `ruztpi-apkman` (in the application's repository) |
+| `rtask` | Ruztpi Task Manager | `ruztpi-taskman` (in the application's repository) |
+| `rclock` | Ruztpi Clock | `ruztpi-clock` (in the application's repository) |
+| `rplay` | Ruztpi Player | `ruztpi-player` (in the application's repository) |
+| `rdisk` | Ruztpi Disk | `ruztpi-disk` (in the application's repository) |
+| `rpdf` | Ruztpi PDF | `ruztpi-pdf` (in the application's repository) |
 
 "Tetris" is a trademark, so that game is shown as "Ruztpi Blocks".
 
