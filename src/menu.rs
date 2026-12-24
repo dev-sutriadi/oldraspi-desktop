@@ -35,6 +35,8 @@ pub enum Action {
     Exit,
     /// Open the Run dialog.
     Ask,
+    /// Open the date and time settings.
+    DateTime,
     Window(Window, WinOp),
 }
 

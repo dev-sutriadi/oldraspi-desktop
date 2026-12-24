@@ -9,6 +9,10 @@ pub struct Config {
     pub poweroff: Vec<String>,
     /// Command for the Print Screen key; empty leaves the key alone.
     pub screenshot: Vec<String>,
+    /// Command for a click on the clock; empty leaves the click alone.
+    pub calendar: Vec<String>,
+    /// Command for "set date and time" in the clock's menu; empty removes the menu.
+    pub datetime: Vec<String>,
     /// Two-letter interface language: "id" (default) or "en".
     pub lang: &'static str,
 }
@@ -27,6 +31,8 @@ impl Config {
             reboot: words("xterm -e sudo reboot"),
             poweroff: words("xterm -e sudo poweroff"),
             screenshot: words("rpaint --screenshot"),
+            calendar: words("rclock --calendar"),
+            datetime: words("rcontrol datetime"),
             lang: if lang.starts_with("en") { "en" } else { "id" },
         };
         let user = std::env::var("XDG_CONFIG_HOME")
@@ -57,16 +63,19 @@ impl Config {
                 "logout" => &mut self.logout,
                 "reboot" => &mut self.reboot,
                 "poweroff" => &mut self.poweroff,
-                "screenshot" if v.trim().is_empty() => {
-                    self.screenshot.clear();
-                    continue;
-                }
                 "screenshot" => &mut self.screenshot,
+                "calendar" => &mut self.calendar,
+                "datetime" => &mut self.datetime,
                 _ => {
                     eprintln!("rdesk: {path}: unknown setting: {line}");
                     continue;
                 }
             };
+            // These can be switched off with an empty value.
+            if v.trim().is_empty() && matches!(k.trim(), "screenshot" | "calendar" | "datetime") {
+                slot.clear();
+                continue;
+            }
             match apps::split_exec(v.trim(), "") {
                 Some(argv) => *slot = argv,
                 None => eprintln!("rdesk: {path}: bad command: {line}"),
@@ -93,5 +102,8 @@ mod tests {
         assert_eq!(c.screenshot, ["scrot", "-s"]);
         c.apply("screenshot =", "test");
         assert!(c.screenshot.is_empty());
+        c.apply("calendar =\ndatetime = foo -d", "test");
+        assert!(c.calendar.is_empty());
+        assert_eq!(c.datetime, ["foo", "-d"]);
     }
 }

@@ -8,6 +8,8 @@ pub const LIGHT: u32 = 0xffffff;
 pub const SHADOW: u32 = 0x73866b;
 pub const DARK: u32 = 0x000000;
 pub const HILITE: u32 = 0x296931;
+/// Background of the tooltip.
+pub const TIP: u32 = 0xffffe1;
 /// Title bar of a window without the keyboard focus.
 pub const INACTIVE: u32 = 0x5a6d52;
 /// Desktop background.

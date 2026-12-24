@@ -12,7 +12,9 @@ Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
 - Tombol jendela: klik untuk mengaktifkan, klik lagi untuk mengecilkan, klik kanan untuk Pulihkan/Kecilkan/Besarkan/Tutup.
 - `Jalankan...` (Super lalu R): program, folder, dokumen, atau alamat web, dengan riwayat (panah atas/bawah)
   dan pilihan "Jalankan di terminal". Folder, dokumen, dan alamat web dibuka lewat `xdg-open`.
-- Jam, serta dialog Keluar (keluar desktop, mulai ulang, matikan).
+- Jam: klik untuk membuka Ruztpi Clock di halaman kalender (klik lagi menutupnya), klik kanan untuk
+  "Atur tanggal dan waktu" di Control Panel, dan arahkan penunjuk untuk melihat hari serta tanggal.
+- Dialog Keluar (keluar desktop, mulai ulang, matikan).
 - Papan ketik: `Ctrl+Esc` atau tombol Super membuka menu; panah, huruf awal, Enter, dan Esc untuk navigasi.
 - Bahasa Indonesia; bahasa Inggris bila `LANG` diawali `en`.
 
@@ -23,6 +25,7 @@ Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
 - `Alt+Tab`, `Alt+Shift+Tab`, `Alt+F4`, dan Alt+geser untuk memindahkan jendela dari mana saja.
 - Dialog tampil di atas jendela induknya; layar penuh menutupi taskbar.
 - EWMH/ICCCM dasar: daftar jendela, jendela aktif, keadaan, ukuran minimum/maksimum, dan `_MOTIF_WM_HINTS`.
+- Saat mulai, `rcontrol --restore` dijalankan bila `rcontrol` terpasang, agar setelan Control Panel berlaku.
 - Satu ruang kerja saja. Bila rdesk berhenti tak terduga, jendela aplikasi tetap hidup dan IceWM mengambil alih.
 
 ## Pasang dan batalkan
@@ -53,7 +56,13 @@ logout   = icesh logout
 reboot   = xterm -e sudo reboot
 poweroff = xterm -e sudo poweroff
 screenshot = rpaint --screenshot
+calendar = rclock --calendar
+datetime = rcontrol datetime
 ~~~
+
+`calendar` dipakai saat jam diklik dan memerlukan `rclock` 0.2.0 atau lebih baru. `datetime` dipakai menu klik kanan
+jam dan memerlukan `rcontrol` 0.3.0 atau lebih baru. Bila programnya belum ada atau masih lama, kotak Jalankan muncul
+dan memberi tahu perintah `apk`-nya. Nilai kosong mematikannya.
 
 Tombol Print Screen menjalankan perintah `screenshot`, dengan atau tanpa `--wm`. Isi `screenshot =` (kosong) untuk
 mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
