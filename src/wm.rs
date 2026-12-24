@@ -695,7 +695,7 @@ impl Wm {
                 Some(i) => self.unmanage(x, i, true)?,
                 None => return Ok(false),
             },
-            Event::ClientMessage(e) => return self.message(x, e),
+            Event::ClientMessage(e) => return self.message(x, fonts, e),
             Event::PropertyNotify(e) => {
                 self.property(x, fonts, e)?;
                 return Ok(false);
@@ -754,7 +754,7 @@ impl Wm {
         self.apply(x, i)
     }
 
-    fn message(&mut self, x: &X, e: &ClientMessageEvent) -> Res<bool> {
+    fn message(&mut self, x: &X, fonts: &mut Fonts, e: &ClientMessageEvent) -> Res<bool> {
         let a = &x.a;
         if e.type_ == a._NET_REQUEST_FRAME_EXTENTS {
             x.set_cards(e.window, a._NET_FRAME_EXTENTS, &[B, B, TOP, B].map(|v| v as u32))?;
@@ -793,7 +793,7 @@ impl Wm {
         } else if e.type_ == a._NET_WM_MOVERESIZE {
             const DIRS: [u8; 9] = [LEFT | UP, UP, RIGHT | UP, RIGHT, RIGHT | DOWN, DOWN, LEFT | DOWN, LEFT, 0];
             if let Some(&dir) = DIRS.get(d[2] as usize) {
-                self.drag(x, i, dir, (d[0] as i32, d[1] as i32))?;
+                self.drag(x, fonts, i, dir, (d[0] as i32, d[1] as i32))?;
             }
         } else {
             return Ok(false);
@@ -868,7 +868,7 @@ impl Wm {
         let root = (e.root_x as i32, e.root_y as i32);
         if e.child == win {
             // Alt+drag; other clicks here are ones the application ignored.
-            return if e.state.contains(KeyButMask::MOD1) { self.drag(x, i, 0, root) } else { Ok(()) };
+            return if e.state.contains(KeyButMask::MOD1) { self.drag(x, fonts, i, 0, root) } else { Ok(()) };
         }
         match self.part(i, e.event_x as i32, e.event_y as i32) {
             Part::Button(b) => {
@@ -883,11 +883,11 @@ impl Wm {
                 } else {
                     self.last_click = Some((win, Instant::now()));
                     if !self.clients[i].maximized {
-                        self.drag(x, i, 0, root)?;
+                        self.drag(x, fonts, i, 0, root)?;
                     }
                 }
             }
-            Part::Edge(d) => self.drag(x, i, d, root)?,
+            Part::Edge(d) => self.drag(x, fonts, i, d, root)?,
             Part::None => {}
         }
         Ok(())
@@ -934,7 +934,7 @@ impl Wm {
     }
 
     /// Move (`dir` 0) or resize a window with an outline, until the button is released.
-    fn drag(&mut self, x: &X, i: usize, dir: u8, from: (i32, i32)) -> Res<()> {
+    fn drag(&mut self, x: &X, fonts: &mut Fonts, i: usize, dir: u8, from: (i32, i32)) -> Res<()> {
         let c = &self.clients[i];
         if c.fullscreen || (c.maximized && dir == 0) || (dir != 0 && (c.limits.fixed() || c.maximized)) {
             return Ok(());
@@ -971,6 +971,7 @@ impl Wm {
         let mut now = start;
         loop {
             let (mut done, mut pos) = (false, None);
+            let mut damaged = Vec::new();
             let mut next = Some(conn.wait_for_event()?);
             while let Some(ev) = next {
                 match ev {
@@ -980,10 +981,20 @@ impl Wm {
                         done = true;
                     }
                     Event::ButtonPress(_) => {}
+                    // The outline erases the frames it crosses; repaint them now, not after the drag.
+                    Event::Expose(e) => match self.clients.iter().position(|c| c.frame == e.window) {
+                        Some(j) if !damaged.contains(&j) => damaged.push(j),
+                        Some(_) => {}
+                        None => self.queue.push_back(ev),
+                    },
                     other => self.queue.push_back(other),
                 }
                 next = if done { None } else { conn.poll_for_event()? };
             }
+            for j in damaged {
+                self.draw_frame(x, fonts, j)?;
+            }
+            conn.flush()?;
             if let Some(p) = pos {
                 let r = dragged(start, dir, p.0 - from.0, p.1 - from.1, &limits, work, dy);
                 let moved = !lines.is_empty() || (p.0 - from.0).abs() + (p.1 - from.1).abs() > 3;
@@ -994,6 +1005,9 @@ impl Wm {
                             l,
                             &ChangeWindowAttributesAux::new().background_pixel(x.pixel(OUTLINE)),
                         )?;
+                        // Below the taskbar, so that the outline never erases it.
+                        let below = ConfigureWindowAux::new().sibling(self.bar).stack_mode(StackMode::BELOW);
+                        conn.configure_window(l, &below)?;
                         conn.map_window(l)?;
                         lines.push(l);
                     }
