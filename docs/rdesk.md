@@ -1,4 +1,6 @@
-# rdesk: desktop bergaya Windows NT klasik
+# Ruztpi Desktop (`rdesk`)
+
+Desktop dengan tata letak klasik, warna dan ikon Ruztpi (lihat [DESIGN.md](../DESIGN.md)).
 
 Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
 
@@ -30,9 +32,12 @@ rdesk --setup-wm   # atau: pengganti IceWM sepenuhnya
 ~~~
 
 Jalankan sebagai pengguna desktop, lalu keluar dan masuk lagi. `--setup` mencadangkan `~/.icewm`, mematikan taskbar
-IceWM, dan memakai tema `win95`. `--setup-wm` mencadangkan `~/.xinitrc` dan mengganti `icewm-session` di dalamnya
+IceWM, dan memakai tema `ruztpi` (bentuk `win95` dengan warna Ruztpi). `--setup-wm` mencadangkan `~/.xinitrc` dan mengganti `icewm-session` di dalamnya
 dengan `rdesk --wm`; IceWM tetap dijalankan bila rdesk gagal. `rdesk --undo` mengembalikan keduanya, termasuk membuang
 perubahan pada berkas itu sesudah pemasangan.
+
+Bila `rdesk` 0.2.x sudah terpasang dengan `--setup`, jalankan `rdesk --undo` lalu `rdesk --setup` lagi setelah
+pembaruan agar warna jendela IceWM ikut berubah.
 
 ## Pengaturan
 `/etc/xdg/rdesk/rdesk.conf`, lalu `~/.config/rdesk/rdesk.conf`. Nilai bawaan:

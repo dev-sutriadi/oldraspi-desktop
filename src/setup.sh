@@ -46,9 +46,36 @@ ShowTaskBar=0
 Win95Keys=0
 KeySysMenu=""
 ConfirmLogout=0
-DesktopBackgroundColor="rgb:00/80/80"
+DesktopBackgroundColor="rgb:8c/18/42"
 P
-	echo 'Theme="win95/default.theme"' > "$conf/theme"
+	# Tema Ruztpi: bentuk win95 bawaan IceWM dengan warna Ruztpi (lihat DESIGN.md).
+	win95=/usr/share/icewm/themes/win95
+	mkdir -p "$conf/themes/ruztpi"
+	[ ! -d "$win95" ] || cp "$win95"/* "$conf/themes/ruztpi/"
+	[ -f "$conf/themes/ruztpi/default.theme" ] || echo 'Look=win95' > "$conf/themes/ruztpi/default.theme"
+	cat >> "$conf/themes/ruztpi/default.theme" <<'T'
+
+# Ruztpi
+ThemeDescription="Ruztpi"
+ColorNormalBorder="rgb:CE/D7/C5"
+ColorActiveBorder="rgb:CE/D7/C5"
+ColorNormalButton="rgb:CE/D7/C5"
+ColorNormalTitleBar="rgb:5A/6D/52"
+ColorActiveTitleBar="rgb:29/69/31"
+ColorNormalTitleBarText="rgb:CE/D7/C5"
+ColorActiveTitleBarText="rgb:FF/FF/FF"
+ColorNormalMenu="rgb:CE/D7/C5"
+ColorActiveMenuItem="rgb:29/69/31"
+ColorDisabledMenuItemText="rgb:73/86/6B"
+ColorMoveSizeStatus="rgb:CE/D7/C5"
+ColorDefaultTaskBar="rgb:CE/D7/C5"
+ColorNormalTaskBarApp="rgb:CE/D7/C5"
+ColorActiveTaskBarApp="rgb:DE/E7/D6"
+ColorScrollBar="rgb:DE/E7/D6"
+ColorScrollBarSlider="rgb:CE/D7/C5"
+ColorScrollBarButton="rgb:CE/D7/C5"
+T
+	echo 'Theme="ruztpi/default.theme"' > "$conf/theme"
 	[ -e "$conf/startup" ] || echo '#!/bin/sh' > "$conf/startup"
 	printf '%s &\n' "$bin" >> "$conf/startup"
 	chmod +x "$conf/startup"

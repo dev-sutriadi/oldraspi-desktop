@@ -7,6 +7,8 @@ use x11rb::protocol::xproto::*;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Glyph {
+    /// A Ruztpi application icon, see `icons`.
+    Icon(usize),
     None,
     Folder,
     App,
@@ -100,7 +102,7 @@ impl Level {
         c.popup(full);
         if self.banner {
             c.fill(Rect::new(EDGE, EDGE, BANNER - 1, self.r.h - 2 * EDGE), SHADOW);
-            f.text_up(&mut c, EDGE + 4, self.r.h - EDGE - 6, "OldRaspi", LIGHT);
+            f.text_up(&mut c, EDGE + 4, self.r.h - EDGE - 6, "Ruztpi", LIGHT);
         }
         for (i, r) in self.rows() {
             let it = &self.items[i];
@@ -377,8 +379,8 @@ fn step(items: &[Item], from: Option<usize>, down: bool) -> Option<usize> {
 pub fn draw_glyph(c: &mut Canvas, x: i32, y: i32, g: Glyph) {
     const PAL: [(u8, u32); 8] = [
         (b'#', DARK),
-        (b'y', 0xffff00),
-        (b'o', 0x808000),
+        (b'y', 0xe04870),
+        (b'o', 0x7b0a2c),
         (b'w', LIGHT),
         (b'b', HILITE),
         (b'g', SHADOW),
@@ -387,6 +389,7 @@ pub fn draw_glyph(c: &mut Canvas, x: i32, y: i32, g: Glyph) {
     ];
     let rows: &[&str] = match g {
         Glyph::None => return,
+        Glyph::Icon(i) => return c.icon(x, y - 1, &crate::icons::pixels(i)),
         Glyph::Folder => &[
             "",
             "",

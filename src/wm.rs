@@ -22,7 +22,6 @@ const BTN_H: i32 = 14;
 /// Pointer distance from a corner that still resizes diagonally.
 const CORNER: i32 = 18;
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
-const TEAL: u32 = 0x008080;
 /// Color and thickness of the outline shown while dragging.
 const OUTLINE: u32 = 0x404040;
 const LINE: i32 = 3;
@@ -137,7 +136,7 @@ impl Wm {
         c.close_font(font)?;
         c.change_window_attributes(
             x.root,
-            &ChangeWindowAttributesAux::new().background_pixel(x.pixel(TEAL)).cursor(cursors[0]),
+            &ChangeWindowAttributesAux::new().background_pixel(x.pixel(DESKTOP)).cursor(cursors[0]),
         )?;
         c.clear_area(false, x.root, 0, 0, 0, 0)?;
 
@@ -660,7 +659,7 @@ impl Wm {
         }
         let active = c.win == self.focus;
         let mut t = Canvas::new(w, TITLE);
-        t.fill(Rect::new(0, 0, w, TITLE), if active { HILITE } else { SHADOW });
+        t.fill(Rect::new(0, 0, w, TITLE), if active { HILITE } else { INACTIVE });
         match &c.icon {
             Some(px) => t.icon(2, 1, px),
             None => draw_glyph(&mut t, 2, 2, Glyph::App),

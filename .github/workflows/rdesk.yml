@@ -59,7 +59,7 @@ jobs:
           if [ "$TAG" = nightly ]; then gh release delete nightly --yes --cleanup-tag || true; fi
           url="https://github.com/$GH_REPO/releases/download/$TAG"
           cat > notes.md <<EOF
-          Taskbar bergaya Windows NT klasik untuk Raspberry Pi 1 (ARMv6, Alpine armhf, X11 + IceWM).
+          Ruztpi Desktop, desktop ringan untuk Raspberry Pi 1 (ARMv6, Alpine armhf, X11 + IceWM).
           Dibuat dari commit $GITHUB_SHA. Diuji di CI dan QEMU, **belum** berarti teruji di Pi 1 fisik.
 
           \`\`\`sh
@@ -69,7 +69,8 @@ jobs:
           sudo install -m755 rdesk-armv6-musl /usr/local/bin/rdesk
           rdesk --setup
           \`\`\`
-          Lalu keluar dan masuk lagi. Batalkan dengan \`rdesk --undo\`.
+          Lalu keluar dan masuk lagi. Batalkan dengan \`rdesk --undo\`. Bila versi lama sudah dipasang dengan
+          \`--setup\`, jalankan \`rdesk --undo\` lebih dulu.
           EOF
-          gh release create "$TAG" dist/* --prerelease --target "$GITHUB_SHA" --title "rdesk $TAG" \
+          gh release create "$TAG" dist/* --prerelease --target "$GITHUB_SHA" --title "Ruztpi Desktop $TAG" \
             --notes-file notes.md --generate-notes

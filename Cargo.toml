@@ -1,8 +1,8 @@
 [package]
 name = "rdesk"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
-description = "Desktop ringan bergaya Windows NT klasik untuk Raspberry Pi 1 (X11, render CPU)"
+description = "Ruztpi Desktop: desktop ringan untuk Raspberry Pi 1 (X11, render CPU)"
 publish = false
 
 [dependencies]
