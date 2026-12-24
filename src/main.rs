@@ -33,7 +33,10 @@ const SUBMENU_DELAY: Duration = Duration::from_millis(200);
 const HELP: &str = "\
 rdesk - taskbar bergaya Windows NT klasik / classic Windows NT style taskbar
 
-Usage: rdesk [--help | --version]
+Usage: rdesk [--setup | --undo | --help | --version]
+
+  --setup  pakai rdesk sebagai taskbar IceWM / replace the IceWM taskbar
+  --undo   kembalikan pengaturan IceWM / restore the IceWM settings
 
 Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   terminal = xterm
@@ -80,6 +83,7 @@ fn main() {
         None => {}
         Some("--help" | "-h") => return println!("{HELP}"),
         Some("--version" | "-V") => return println!("rdesk {}", env!("CARGO_PKG_VERSION")),
+        Some(o @ ("--setup" | "--undo")) => std::process::exit(setup(o)),
         Some(o) => {
             eprintln!("rdesk: unknown option: {o}\n\n{HELP}");
             std::process::exit(2);
@@ -88,6 +92,21 @@ fn main() {
     if let Err(e) = Desk::new().and_then(|mut d| d.run()) {
         eprintln!("rdesk: {e}");
         std::process::exit(1);
+    }
+}
+
+/// Run the embedded setup script and return its exit status.
+fn setup(option: &str) -> i32 {
+    let run = || {
+        let exe = std::env::current_exe()?;
+        Command::new("/bin/sh").args(["-c", include_str!("setup.sh"), "rdesk", option]).arg(exe).status()
+    };
+    match run() {
+        Ok(s) => s.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("rdesk: {e}");
+            1
+        }
     }
 }
 

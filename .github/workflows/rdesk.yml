@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create, e.g. v0.1.0-beta.1"
+        description: "Tag rilis, sama dengan versi di Cargo.toml: vX.Y.Z, vX.Y.Z-rcN, atau vX.Y.Z-betaN"
         required: true
 permissions:
   contents: read
@@ -31,8 +31,7 @@ jobs:
           qemu-arm-static -cpu arm1176 "$bin" --version
           mkdir dist
           cp "$bin" dist/rdesk-armv6-musl
-          cp contrib/rdesk-setup dist/
-          cd dist && sha256sum rdesk-armv6-musl rdesk-setup > SHA256SUMS
+          cd dist && sha256sum rdesk-armv6-musl > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with: { name: rdesk-armv6-musl, path: dist }
   # main publishes "nightly"; a manual run publishes the given version tag.
@@ -49,7 +48,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: rdesk-armv6-musl, path: dist }
+      - uses: actions/checkout@v4
+        with: { path: src }
       - run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src/Cargo.toml | head -1)
+          case "$TAG" in
+            nightly | "v$version" | "v$version"-rc[0-9]* | "v$version"-beta[0-9]*) ;;
+            *) echo "Tag $TAG tidak cocok dengan versi $version di Cargo.toml" >&2; exit 1 ;;
+          esac
           if [ "$TAG" = nightly ]; then gh release delete nightly --yes --cleanup-tag || true; fi
           url="https://github.com/$GH_REPO/releases/download/$TAG"
           cat > notes.md <<EOF
@@ -58,13 +64,12 @@ jobs:
 
           \`\`\`sh
           cd /tmp
-          wget $url/rdesk-armv6-musl $url/rdesk-setup $url/SHA256SUMS
+          wget $url/rdesk-armv6-musl $url/SHA256SUMS
           sha256sum -c SHA256SUMS
           sudo install -m755 rdesk-armv6-musl /usr/local/bin/rdesk
-          sudo install -m755 rdesk-setup /usr/local/bin/rdesk-setup
-          rdesk-setup
+          rdesk --setup
           \`\`\`
-          Lalu keluar dan masuk lagi. Batalkan dengan \`rdesk-setup --undo\`.
+          Lalu keluar dan masuk lagi. Batalkan dengan \`rdesk --undo\`.
           EOF
           gh release create "$TAG" dist/* --prerelease --target "$GITHUB_SHA" --title "rdesk $TAG" \
             --notes-file notes.md --generate-notes

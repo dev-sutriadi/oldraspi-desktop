@@ -11,9 +11,14 @@ dan menggantikan taskbar bawaannya. Pengatur jendela sendiri adalah tahap beriku
 - Bahasa Indonesia; bahasa Inggris bila `LANG` diawali `en`.
 
 ## Pasang dan batalkan
-Letakkan `rdesk` dan `rdesk-setup` di `/usr/local/bin`, lalu jalankan `rdesk-setup` sebagai pengguna desktop.
-Skrip itu mencadangkan `~/.icewm`, mematikan taskbar IceWM, dan memakai tema `win95` bawaan IceWM.
-`rdesk-setup --undo` mengembalikan semuanya, termasuk membuang perubahan `~/.icewm` sesudah pemasangan.
+~~~sh
+sudo apk add rdesk
+rdesk --setup
+~~~
+
+Jalankan `rdesk --setup` sebagai pengguna desktop, lalu keluar dan masuk lagi. Perintah itu mencadangkan `~/.icewm`,
+mematikan taskbar IceWM, dan memakai tema `win95` bawaan IceWM. `rdesk --undo` mengembalikan semuanya, termasuk
+membuang perubahan `~/.icewm` sesudah pemasangan.
 
 ## Pengaturan
 `/etc/xdg/rdesk/rdesk.conf`, lalu `~/.config/rdesk/rdesk.conf`. Nilai bawaan:
@@ -41,8 +46,8 @@ Kebutuhan saat jalan: server X TrueColor, `font-dejavu`, `icewm`, `xterm`. Biner
 | Uji unit | 9 lulus |
 | Atribut ELF | ARMv6, VFPv2, hard-float |
 | QEMU `-cpu arm1176` + IceWM 4.1.0 (Alpine 3.25 x86_64) + Xvfb 800x600 16-bit | taskbar, menu, dan daftar jendela jalan |
-| Keluar lewat dialog, `rdesk-setup`, dan `--undo` | jalan (build x86_64) |
-| Raspberry Pi 1 fisik | **belum diuji** |
+| Keluar lewat dialog, `rdesk --setup`, dan `rdesk --undo` | jalan (build x86_64) |
+| Raspberry Pi 1 fisik (v0.1.0) | dicoba pemilik proyek 2026-12-24, "sangat ringan"; angka memori belum dicatat |
 
 Memori di build musl x86_64, tepat setelah mulai: RSS 1,4 MB. Build x86_64 glibc dengan 16 jendela: RSS 3,4 MB.
 IceWM sendiri tetap memakai RSS sekitar 17 MB, dengan atau tanpa taskbar bawaannya, jadi penghematan memori baru

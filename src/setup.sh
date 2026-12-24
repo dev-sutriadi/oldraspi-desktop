@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pakai rdesk sebagai taskbar IceWM untuk pengguna ini, atau kembalikan seperti semula.
-#   rdesk-setup           pasang (cadangan disimpan di ~/.icewm.sebelum-rdesk)
-#   rdesk-setup --undo    kembalikan pengaturan IceWM dari cadangan
+# Tertanam di biner rdesk dan dijalankan sebagai: sh -c <skrip> rdesk --setup|--undo <jalur rdesk>
+# Cadangan pengaturan lama disimpan di ~/.icewm.sebelum-rdesk.
 set -eu
 conf="$HOME/.icewm"
 backup="$HOME/.icewm.sebelum-rdesk"
@@ -13,12 +13,11 @@ case "${1:-}" in
 	mv "$backup" "$conf"
 	echo "Pengaturan IceWM dikembalikan. Keluar lalu masuk lagi untuk menerapkannya."
 	exit 0 ;;
-"") ;;
-*) echo "Pemakaian: rdesk-setup [--undo]" >&2; exit 2 ;;
 esac
 
-bin="$(command -v rdesk)" || { echo "rdesk belum terpasang di PATH" >&2; exit 1; }
-[ ! -e "$backup" ] || { echo "Sudah terpasang. Jalankan rdesk-setup --undo dulu." >&2; exit 1; }
+[ "$(id -u)" != 0 ] || { echo "Jalankan sebagai pengguna desktop, tanpa sudo" >&2; exit 1; }
+bin="$2"
+[ ! -e "$backup" ] || { echo "Sudah terpasang. Untuk membatalkan: rdesk --undo." >&2; exit 1; }
 mkdir -p "$conf"
 cp -a "$conf" "$backup"
 
