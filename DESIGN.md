@@ -30,7 +30,7 @@ The name shown in menus, window titles, `.desktop` `Name=`, About text, and docu
 | `rpad` | Ruztpi Text Editor | `editor` |
 | `rbrowse` | Ruztpi Browser | `browser` |
 | `rsol` | Ruztpi Solitaire | `solitaire` |
-| `rtris` | Ruztpi Blocks | `blocks` |
+| `rblocks` | Ruztpi Blocks | `blocks` |
 | `rmberry` | Ruztpi Marberry | `marberry` |
 
 "Tetris" is a trademark, so that game is shown as "Ruztpi Blocks".

@@ -26,7 +26,7 @@ Do not move work across these boundaries without an explicit reason. Application
 2. Check existing repositories and applications for reusable implementations; avoid duplicate applications and inconsistent interfaces.
 3. Keep components modular and follow the current X11 + IceWM baseline. Do not introduce a heavyweight desktop shell or replace the window manager without an approved roadmap need.
 4. Record significant architecture or compatibility decisions in `DECISIONS.md`.
-5. Keep executable names identical across source, release assets, APK install paths, desktop entries, workflows, and documentation. Special names: Marberry uses `rmberry`; Tetris uses `rtris`.
+5. Keep executable names identical across source, release assets, APK install paths, desktop entries, workflows, and documentation. Special names: Marberry uses `rmberry`; Ruztpi Blocks (formerly rtris) uses `rblocks`.
 6. Update `APPLICATIONS.md` whenever application, executable, release, package, integration, or test status changes. Track the OS image as a platform component, not as an ordinary desktop application.
 
 ## Release and distribution handoff
