@@ -174,6 +174,13 @@ impl RunBox {
         self.redraw(x, f, cfg).map(|_| ())
     }
 
+    /// Replace the field. The dialog is redrawn by the next `show_error`.
+    pub fn set_text(&mut self, text: &str) {
+        self.text = text.chars().collect();
+        self.cursor = self.text.len();
+        self.selected = true;
+    }
+
     pub fn text(&self) -> String {
         self.text.iter().collect()
     }

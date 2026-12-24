@@ -47,7 +47,12 @@ terminal = xterm
 logout   = icesh logout
 reboot   = xterm -e sudo reboot
 poweroff = xterm -e sudo poweroff
+screenshot = rpaint --screenshot
 ~~~
+
+Tombol Print Screen menjalankan perintah `screenshot`, dengan atau tanpa `--wm`. Isi `screenshot =` (kosong) untuk
+mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
+memberi tahu cara memasangnya. Perubahan pengaturan berlaku setelah keluar lalu masuk lagi.
 
 Mulai ulang dan matikan meminta kata sandi `sudo` di terminal; rdesk tidak pernah mendapat hak root.
 

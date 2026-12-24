@@ -7,6 +7,8 @@ pub struct Config {
     pub logout: Vec<String>,
     pub reboot: Vec<String>,
     pub poweroff: Vec<String>,
+    /// Command for the Print Screen key; empty leaves the key alone.
+    pub screenshot: Vec<String>,
     /// Two-letter interface language: "id" (default) or "en".
     pub lang: &'static str,
 }
@@ -24,6 +26,7 @@ impl Config {
             // sudo asks for the password in the terminal, so no root rights are handed out.
             reboot: words("xterm -e sudo reboot"),
             poweroff: words("xterm -e sudo poweroff"),
+            screenshot: words("rpaint --screenshot"),
             lang: if lang.starts_with("en") { "en" } else { "id" },
         };
         let user = std::env::var("XDG_CONFIG_HOME")
@@ -54,6 +57,11 @@ impl Config {
                 "logout" => &mut self.logout,
                 "reboot" => &mut self.reboot,
                 "poweroff" => &mut self.poweroff,
+                "screenshot" if v.trim().is_empty() => {
+                    self.screenshot.clear();
+                    continue;
+                }
+                "screenshot" => &mut self.screenshot,
                 _ => {
                     eprintln!("rdesk: {path}: unknown setting: {line}");
                     continue;
@@ -81,5 +89,9 @@ mod tests {
         c.apply("# x\nterminal = st -f \"a b\"\nnope=1\nreboot=\n", "test");
         assert_eq!(c.terminal, ["st", "-f", "a b"]);
         assert!(!c.reboot.is_empty());
+        c.apply("screenshot = scrot -s", "test");
+        assert_eq!(c.screenshot, ["scrot", "-s"]);
+        c.apply("screenshot =", "test");
+        assert!(c.screenshot.is_empty());
     }
 }
