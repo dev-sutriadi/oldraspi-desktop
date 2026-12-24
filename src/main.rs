@@ -50,8 +50,9 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   logout   = icesh logout
   reboot   = xterm -e sudo reboot
   poweroff = xterm -e sudo poweroff
+  screenshot = rpaint --screenshot
 
-Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run.
+Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
 struct Desk {
@@ -92,10 +93,12 @@ const K_SUPER_L: Keysym = 0xffeb;
 const K_SUPER_R: Keysym = 0xffec;
 const K_TAB: Keysym = 0xff09;
 const K_F4: Keysym = 0xffc1;
+const K_PRINT: Keysym = 0xff61;
 const K_ALT_L: Keysym = 0xffe9;
 const K_ALT_R: Keysym = 0xffea;
-const KEYSYMS: [Keysym; 13] = [
+const KEYSYMS: [Keysym; 14] = [
     K_ESC, 0xff0d, 0xff8d, 0xff51, 0xff52, 0xff53, 0xff54, K_SUPER_L, K_SUPER_R, K_TAB, K_F4, K_ALT_L, K_ALT_R,
+    K_PRINT,
 ];
 
 fn main() {
@@ -230,6 +233,7 @@ impl Desk {
                 K_ESC => ModMask::CONTROL,
                 K_SUPER_L | K_SUPER_R => ModMask::from(0u16),
                 K_TAB | K_F4 if self.wm.is_some() => ModMask::M1,
+                K_PRINT if !self.cfg.screenshot.is_empty() => ModMask::from(0u16),
                 _ => continue,
             };
             let mut taken = false;
@@ -248,6 +252,7 @@ impl Desk {
                     K_ESC => "Ctrl+Esc",
                     K_TAB => "Alt+Tab",
                     K_F4 => "Alt+F4",
+                    K_PRINT => "Print Screen",
                     _ => "Super",
                 };
                 eprintln!("rdesk: {name} is already used by another program");
@@ -659,6 +664,23 @@ impl Desk {
         self.show(win)
     }
 
+    /// Start the screenshot program. If it cannot start, say why in the Run dialog.
+    fn screenshot(&mut self) -> Res<()> {
+        let argv = self.cfg.screenshot.clone();
+        let Err(e) = self.spawn(&argv) else { return Ok(()) };
+        let program = argv.first().map_or("", String::as_str);
+        let message = if program == "rpaint" && !apps::installed(program) {
+            self.cfg.tr("Pasang dulu: sudo apk add rpaint", "Install it first: sudo apk add rpaint").to_string()
+        } else {
+            e
+        };
+        self.close_menu()?;
+        self.open_run()?;
+        let Some(b) = &mut self.runbox else { return Ok(()) };
+        b.set_text(&argv.join(" "));
+        b.show_error(&self.x, &mut self.f, &self.cfg, message)
+    }
+
     fn close_run(&mut self) -> Res<()> {
         if let Some(b) = self.runbox.take() {
             self.x.conn.destroy_window(b.win)?;
@@ -852,6 +874,9 @@ impl Desk {
                 _ => Ok(()),
             };
         };
+        if sym == K_PRINT {
+            return self.screenshot();
+        }
         let ctrl = e.state.contains(KeyButMask::CONTROL);
         if matches!(sym, K_SUPER_L | K_SUPER_R) || (sym == K_ESC && ctrl) {
             return if self.menu.is_some() { self.close_menu() } else { self.open_start() };
