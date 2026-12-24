@@ -4,6 +4,7 @@ mod apps;
 mod config;
 mod dialog;
 mod draw;
+mod icons;
 mod menu;
 mod run;
 mod wm;
@@ -475,7 +476,9 @@ impl Desk {
         let r = Self::start_rect();
         let down = (self.menu.is_some() && self.start) as i32;
         if down == 1 { c.pressed(r) } else { c.raised(r) }
-        c.art(r.x + 5 + down, r.y + 4 + down, &LOGO, &LOGO_PAL);
+        if let Some(logo) = icons::find("rdesk") {
+            c.icon(r.x + 4 + down, r.y + 3 + down, &icons::pixels(logo));
+        }
         f.text(c, r.x + 23 + down, r.y + 4 + down, "Start", true, DARK);
 
         for (i, r) in slots {
@@ -705,7 +708,11 @@ impl Desk {
                 .iter()
                 .filter(|a| a.category == cat)
                 .map(|a| {
-                    let glyph = if a.terminal { Glyph::Terminal } else { Glyph::App };
+                    let glyph = match icons::find(&a.argv[0]) {
+                        Some(i) => Glyph::Icon(i),
+                        None if a.terminal => Glyph::Terminal,
+                        None => Glyph::App,
+                    };
                     Item::new(a.name.clone(), glyph, Action::Run(a.command(&self.cfg.terminal)))
                 })
                 .collect();
@@ -720,7 +727,7 @@ impl Desk {
         }
         vec![
             Item::new(tr("Program", "Programs"), Glyph::Folder, Action::Sub(Rc::new(folders))),
-            Item::new("Terminal", Glyph::Terminal, Action::Run(self.cfg.terminal.clone())),
+            Item::new("Terminal", self.cfg.terminal.first().and_then(|c| icons::find(c)).map_or(Glyph::Terminal, Glyph::Icon), Action::Run(self.cfg.terminal.clone())),
             Item::new(tr("Jalankan...", "Run..."), Glyph::Run, Action::Ask),
             Item::separator(),
             Item::new(tr("Keluar...", "Shut Down..."), Glyph::Power, Action::Exit),
@@ -968,25 +975,6 @@ fn changed(a: &Canvas, b: &Canvas) -> Option<Rect> {
     }
     (x0 < x1).then(|| Rect::new(x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32))
 }
-
-/// An original raspberry mark, 14x14.
-const LOGO: [&str; 14] = [
-    "  gg     gg   ",
-    " gggg   gggg  ",
-    "  gggg gggg   ",
-    "    ggggg     ",
-    "   rrrdrrr    ",
-    "  rrdrrrdrr   ",
-    " rrrrrdrrrrr  ",
-    " rdrrrrrrrdr  ",
-    " rrrrdrdrrrr  ",
-    " rrdrrrrrdrr  ",
-    "  rrrrdrrrr   ",
-    "   rrrrrrr    ",
-    "    rrdrr     ",
-    "      r       ",
-];
-const LOGO_PAL: [(u8, u32); 3] = [(b'g', 0x008000), (b'r', 0xc00040), (b'd', 0x800000)];
 
 #[cfg(test)]
 mod tests {

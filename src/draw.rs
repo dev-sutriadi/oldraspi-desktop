@@ -3,11 +3,15 @@
 use ab_glyph::{Font, FontRef, Glyph, PxScale, ScaleFont};
 use std::collections::HashMap;
 
-pub const FACE: u32 = 0xc0c0c0;
+pub const FACE: u32 = 0xced7c5;
 pub const LIGHT: u32 = 0xffffff;
-pub const SHADOW: u32 = 0x808080;
+pub const SHADOW: u32 = 0x73866b;
 pub const DARK: u32 = 0x000000;
-pub const HILITE: u32 = 0x000080;
+pub const HILITE: u32 = 0x296931;
+/// Title bar of a window without the keyboard focus.
+pub const INACTIVE: u32 = 0x5a6d52;
+/// Desktop background.
+pub const DESKTOP: u32 = 0x8c1842;
 
 /// Font size in pixels per em.
 const EM: f32 = 12.0;
