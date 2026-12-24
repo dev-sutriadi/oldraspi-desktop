@@ -39,6 +39,10 @@ perubahan pada berkas itu sesudah pemasangan.
 Bila `rdesk` 0.2.x sudah terpasang dengan `--setup`, jalankan `rdesk --undo` lalu `rdesk --setup` lagi setelah
 pembaruan agar warna jendela IceWM ikut berubah.
 
+## Ikon menu
+Ikon aplikasi di menu Start dibaca dari `/usr/share/rdesk/icons/<nama Icon=>.argb` (16x16 piksel ARGB, little endian,
+1024 byte), jadi aplikasi baru membawa ikonnya sendiri. Ikon aplikasi Ruztpi lama sudah tertanam di biner.
+
 ## Pengaturan
 `/etc/xdg/rdesk/rdesk.conf`, lalu `~/.config/rdesk/rdesk.conf`. Nilai bawaan:
 

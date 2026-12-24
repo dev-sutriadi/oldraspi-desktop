@@ -10,6 +10,8 @@ pub struct App {
     pub argv: Vec<String>,
     pub terminal: bool,
     pub category: usize,
+    /// The `Icon=` name of the desktop entry.
+    pub icon: Option<String>,
 }
 
 impl App {
@@ -93,6 +95,7 @@ fn parse(text: &str, lang: &str) -> Option<(App, Option<String>)> {
     let mut in_entry = false;
     let (mut name, mut local, mut exec, mut try_exec) = (None, None, None, None);
     let (mut terminal, mut is_app, mut cats) = (false, false, String::new());
+    let mut icon = None;
     let local_key = format!("Name[{lang}]");
     for line in text.lines().map(str::trim) {
         if line.starts_with('[') {
@@ -111,6 +114,7 @@ fn parse(text: &str, lang: &str) -> Option<(App, Option<String>)> {
             "TryExec" => try_exec = Some(unescape(v)).filter(|s| !s.is_empty()),
             "Terminal" => terminal = v == "true",
             "Categories" => cats = v.to_string(),
+            "Icon" => icon = Some(unescape(v)).filter(|s| !s.is_empty()),
             "NoDisplay" | "Hidden" if v == "true" => return None,
             // Entries meant for one particular desktop are not for us.
             "OnlyShowIn" if !v.is_empty() => return None,
@@ -127,7 +131,7 @@ fn parse(text: &str, lang: &str) -> Option<(App, Option<String>)> {
         .iter()
         .position(|c| cats.split(';').any(|x| c.2.contains(&x)))
         .unwrap_or(OTHER);
-    Some((App { name, argv, terminal, category }, try_exec))
+    Some((App { name, argv, terminal, category, icon }, try_exec))
 }
 
 fn unescape(s: &str) -> String {

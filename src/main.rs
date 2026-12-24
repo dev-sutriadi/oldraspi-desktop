@@ -724,13 +724,15 @@ impl Desk {
     fn start_items(&self) -> Vec<Item> {
         let tr = |a, b| self.cfg.tr(a, b);
         let mut folders = Vec::new();
+        let data: Vec<_> = apps::dirs().iter().filter_map(|d| d.parent().map(Into::into)).collect();
         for cat in 0..=apps::OTHER {
             let items: Vec<Item> = self
                 .apps
                 .iter()
                 .filter(|a| a.category == cat)
                 .map(|a| {
-                    let glyph = match icons::find(&a.argv[0]) {
+                    let own = a.icon.as_deref().and_then(|n| icons::load(n, &data));
+                    let glyph = match own.or_else(|| icons::find(&a.argv[0])) {
                         Some(i) => Glyph::Icon(i),
                         None if a.terminal => Glyph::Terminal,
                         None => Glyph::App,
