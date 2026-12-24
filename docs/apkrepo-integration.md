@@ -80,6 +80,8 @@ The README documents source pinning by immutable Git commit. When source changes
 
 ## Snapshot findings on 2026-12-21
 
+Historical snapshot. Since 2026-12-24 `rtetris` is replaced by `rblocks`; the current inventory is in [APPLICATIONS.md](../APPLICATIONS.md).
+
 The inspected apkrepo repo branch contains APKBUILD recipes for:
 
 | Package | Source repository | Recipe version observed | Notes |
