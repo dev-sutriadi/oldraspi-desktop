@@ -64,6 +64,7 @@ Accents inside applications:
 - Each icon must stay recognizable at 16x16.
 - Sources and generated PNG and ARGB files are in `assets/icons`; `make.py` regenerates them.
 - An application sets `_NET_WM_ICON` with its 16x16 and 32x32 ARGB data, and ships PNG files for its `.desktop` `Icon=ruztpi-<icon file>` entry under `/usr/share/icons/hicolor/<size>x<size>/apps/`. No image library is needed at run time.
+- For its icon in the Start menu, a new application also ships the 16x16 ARGB data (little endian, 1024 bytes) as `/usr/share/rdesk/icons/<Icon= name>.argb`, for example `ruztpi-taskman.argb`. `rdesk` 0.5.0 and later read it, so a new application needs no change in `rdesk`.
 
 ## Fonts
 All applications use the DejaVu family (D-012), installed by `font-dejavu` under `/usr/share/fonts/dejavu/`.

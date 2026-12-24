@@ -336,7 +336,7 @@ mod tests {
     use super::*;
 
     fn go(text: &str, terminal: bool) -> Result<Vec<String>, Option<String>> {
-        let list = [apps::App { name: "Berkas Saya".into(), argv: vec!["sh".into()], terminal: false, category: 0 }];
+        let list = [apps::App { name: "Berkas Saya".into(), argv: vec!["sh".into()], terminal: false, category: 0, icon: None }];
         resolve(text, "/usr", terminal, &["xterm".to_string()], &list)
     }
 
