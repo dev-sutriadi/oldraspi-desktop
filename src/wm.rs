@@ -22,8 +22,7 @@ const BTN_H: i32 = 14;
 /// Pointer distance from a corner that still resizes diagonally.
 const CORNER: i32 = 18;
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
-/// Color and thickness of the outline shown while dragging.
-const OUTLINE: u32 = 0x404040;
+/// Thickness of the outline shown while dragging.
 const LINE: i32 = 3;
 
 const MIN: u8 = 0;
@@ -956,18 +955,36 @@ impl Wm {
         let (dx, dy, ew, eh) = extents(c);
         let limits = c.limits.clone();
         let work = self.work();
-        // The outline is four thin windows, so the server need not be frozen meanwhile.
-        let mut lines = Vec::new();
-        let sides = |r: Rect| {
-            let (x, y, w, h) = (r.x - dx, r.y - dy, r.w + ew, r.h + eh);
-            [
-                Rect::new(x, y, w, LINE),
-                Rect::new(x, y + h - LINE, w, LINE),
-                Rect::new(x, y, LINE, h),
-                Rect::new(x + w - LINE, y, LINE, h),
-            ]
+        // The outline is pixels inverted straight on the screen, as on NT, so no window
+        // loses content and none has to repaint, however slow it is. The server is grabbed while
+        // it is visible, so that nothing draws over it before it is inverted back.
+        let gc = conn.generate_id()?;
+        let aux = CreateGCAux::new()
+            .function(GX::XOR)
+            // Flipping the top bit of each channel shows on any color, mid gray included.
+            .foreground(x.pixel(0x808080))
+            .subwindow_mode(SubwindowMode::INCLUDE_INFERIORS)
+            .graphics_exposures(0);
+        conn.create_gc(gc, x.root, &aux)?;
+        let invert = |r: Rect| -> Res<()> {
+            // The four sides do not overlap: inverting a pixel twice would restore it.
+            let (l, t, w, h) = (r.x - dx, r.y - dy, r.w + ew, r.h + eh);
+            let side = |x: i32, y: i32, w: i32, h: i32| Rectangle {
+                x: x as i16,
+                y: y as i16,
+                width: w.max(0) as u16,
+                height: h.max(0) as u16,
+            };
+            let sides = [
+                side(l, t, w, LINE),
+                side(l, t + h - LINE, w, LINE),
+                side(l, t + LINE, LINE, h - 2 * LINE),
+                side(l + w - LINE, t + LINE, LINE, h - 2 * LINE),
+            ];
+            conn.poly_fill_rectangle(x.root, gc, &sides)?;
+            Ok(())
         };
-        let mut now = start;
+        let (mut now, mut shown) = (start, false);
         loop {
             let (mut done, mut pos) = (false, None);
             let mut damaged = Vec::new();
@@ -980,7 +997,7 @@ impl Wm {
                         done = true;
                     }
                     Event::ButtonPress(_) => {}
-                    // The outline erases the frames it crosses; repaint them now, not after the drag.
+                    // Raising the window exposed its frame: paint it now, not after the drag.
                     Event::Expose(e) => match self.clients.iter().position(|c| c.frame == e.window) {
                         Some(j) if !damaged.contains(&j) => damaged.push(j),
                         Some(_) => {}
@@ -990,44 +1007,40 @@ impl Wm {
                 }
                 next = if done { None } else { conn.poll_for_event()? };
             }
-            for j in damaged {
-                self.draw_frame(x, fonts, j)?;
+            if !damaged.is_empty() {
+                // Painting over the outline would leave marks, so it is taken off first.
+                if shown {
+                    invert(now)?;
+                }
+                for j in damaged {
+                    self.draw_frame(x, fonts, j)?;
+                }
+                if shown {
+                    invert(now)?;
+                }
             }
-            conn.flush()?;
             if let Some(p) = pos {
                 let r = dragged(start, dir, p.0 - from.0, p.1 - from.1, &limits, work, dy);
-                let moved = !lines.is_empty() || (p.0 - from.0).abs() + (p.1 - from.1).abs() > 3;
-                if moved && lines.is_empty() {
-                    for s in sides(r) {
-                        let l = x.window(s, true, EventMask::NO_EVENT)?;
-                        conn.change_window_attributes(
-                            l,
-                            &ChangeWindowAttributesAux::new().background_pixel(x.pixel(OUTLINE)),
-                        )?;
-                        // Below the taskbar, so that the outline never erases it.
-                        let below = ConfigureWindowAux::new().sibling(self.bar).stack_mode(StackMode::BELOW);
-                        conn.configure_window(l, &below)?;
-                        conn.map_window(l)?;
-                        lines.push(l);
-                    }
-                } else if moved && r != now {
-                    for (&l, s) in lines.iter().zip(sides(r)) {
-                        let aux = ConfigureWindowAux::new().x(s.x).y(s.y).width(s.w as u32).height(s.h as u32);
-                        conn.configure_window(l, &aux)?;
-                    }
-                }
-                if moved {
+                if !shown && (p.0 - from.0).abs() + (p.1 - from.1).abs() > 3 {
+                    conn.grab_server()?;
+                    invert(r)?;
+                    (now, shown) = (r, true);
+                } else if shown && r != now {
+                    invert(now)?;
+                    invert(r)?;
                     now = r;
-                    conn.flush()?;
                 }
             }
+            conn.flush()?;
             if done {
                 break;
             }
         }
-        for l in lines {
-            conn.destroy_window(l)?;
+        if shown {
+            invert(now)?;
+            conn.ungrab_server()?;
         }
+        conn.free_gc(gc)?;
         conn.ungrab_pointer(CURRENT_TIME)?;
         if now != start {
             self.last_click = None;

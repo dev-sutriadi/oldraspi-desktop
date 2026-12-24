@@ -18,7 +18,8 @@ Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
 
 ## Pengatur jendela (`--wm`)
 - Bingkai dengan judul, tombol kecilkan/besarkan/tutup, dan klik ganda judul untuk membesarkan.
-- Pindah dan ubah ukuran memakai garis luar, sehingga aplikasi hanya digambar ulang sekali di akhir.
+- Pindah dan ubah ukuran memakai garis luar yang dibalik warnanya langsung di layar, sehingga tidak ada jendela yang
+  perlu digambar ulang selama geser. Selama tombol ditahan, aplikasi lain menunda menggambar.
 - `Alt+Tab`, `Alt+Shift+Tab`, `Alt+F4`, dan Alt+geser untuk memindahkan jendela dari mana saja.
 - Dialog tampil di atas jendela induknya; layar penuh menutupi taskbar.
 - EWMH/ICCCM dasar: daftar jendela, jendela aktif, keadaan, ukuran minimum/maksimum, dan `_MOTIF_WM_HINTS`.

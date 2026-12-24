@@ -21,8 +21,8 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 | Ruztpi APK Manager | [oldraspi-apkman](https://github.com/dev-sutriadi/oldraspi-apkman) | `rapk` | v0.1.0 | APK `rapk-0.1.0-r0` in the public index (checked 2026-12-24) | Not verified |
 | Ruztpi Task Manager | [oldraspi-taskman](https://github.com/dev-sutriadi/oldraspi-taskman) | `rtask` | v0.1.0 | APK `rtask-0.1.0-r1` in the public index (checked 2026-12-24) | Not verified |
 | Ruztpi Clock | [oldraspi-clock](https://github.com/dev-sutriadi/oldraspi-clock) | `rclock` | v0.1.0 | APK `rclock-0.1.0-r0` in the public index (checked 2026-12-24) | Not verified |
-| Ruztpi Player | [oldraspi-mediaplayer](https://github.com/dev-sutriadi/oldraspi-mediaplayer) | `rplay` | v0.1.0 | Recipe merged in apkrepo; not yet in the public index (checked 2026-12-24) | Not verified |
-| Ruztpi Disk | [oldraspi-diskman](https://github.com/dev-sutriadi/oldraspi-diskman) | `rdisk` | v0.1.0 | Recipe merged in apkrepo; not yet in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Player | [oldraspi-mediaplayer](https://github.com/dev-sutriadi/oldraspi-mediaplayer) | `rplay` | v0.1.0 | APK in the public index (checked 2026-12-24) | Not verified |
+| Ruztpi Disk | [oldraspi-diskman](https://github.com/dev-sutriadi/oldraspi-diskman) | `rdisk` | v0.1.0 | APK in the public index (checked 2026-12-24) | Not verified |
 | Ruztpi PDF | [oldraspi-pdfapp](https://github.com/dev-sutriadi/oldraspi-pdfapp) | `rpdf` | v0.1.0 | APK `rpdf-0.1.0-r0` in the public index (checked 2026-12-24); needs `mupdf-tools`; tested in ARM1176 emulation | Not verified |
 
 ## Status vocabulary
