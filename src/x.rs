@@ -2,6 +2,7 @@
 
 use crate::draw::{Canvas, Rect, FACE};
 use x11rb::connection::Connection;
+use x11rb::properties::{WmSizeHints, WmSizeHintsSpecification};
 use x11rb::protocol::xproto::*;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
@@ -14,18 +15,31 @@ x11rb::atom_manager! {
         WM_CHANGE_STATE,
         WM_DELETE_WINDOW,
         WM_PROTOCOLS,
+        WM_STATE,
+        WM_TAKE_FOCUS,
         _NET_ACTIVE_WINDOW,
+        _MOTIF_WM_HINTS,
         _NET_CLIENT_LIST,
+        _NET_CLIENT_LIST_STACKING,
         _NET_CLOSE_WINDOW,
         _NET_CURRENT_DESKTOP,
+        _NET_FRAME_EXTENTS,
+        _NET_NUMBER_OF_DESKTOPS,
+        _NET_REQUEST_FRAME_EXTENTS,
+        _NET_SUPPORTED,
+        _NET_SUPPORTING_WM_CHECK,
+        _NET_WM_MOVERESIZE,
+        _NET_WORKAREA,
         _NET_WM_DESKTOP,
         _NET_WM_ICON,
         _NET_WM_NAME,
         _NET_WM_STATE,
         _NET_WM_STATE_DEMANDS_ATTENTION,
+        _NET_WM_STATE_FULLSCREEN,
         _NET_WM_STATE_HIDDEN,
         _NET_WM_STATE_MAXIMIZED_HORZ,
         _NET_WM_STATE_MAXIMIZED_VERT,
+        _NET_WM_STATE_MODAL,
         _NET_WM_STATE_SKIP_TASKBAR,
         _NET_WM_STATE_STICKY,
         _NET_WM_STRUT,
@@ -34,6 +48,7 @@ x11rb::atom_manager! {
         _NET_WM_WINDOW_TYPE_DESKTOP,
         _NET_WM_WINDOW_TYPE_DIALOG,
         _NET_WM_WINDOW_TYPE_DOCK,
+        _NET_WM_WINDOW_TYPE_SPLASH,
     }
 }
 
@@ -42,6 +57,7 @@ pub struct X {
     pub root: Window,
     pub a: Atoms,
     gc: Gcontext,
+    escape: Vec<Keycode>,
     depth: u8,
     bytes: usize,
     masks: [u32; 3],
@@ -84,7 +100,7 @@ impl X {
         let a = Atoms::new(&conn)?.reply()?;
         let gc = conn.generate_id()?;
         conn.create_gc(gc, root, &CreateGCAux::new().graphics_exposures(0))?;
-        Ok(X { conn, root, a, gc, depth, bytes, masks })
+        Ok(X { conn, root, a, gc, escape: Vec::new(), depth, bytes, masks })
     }
 
     pub fn screen_size(&self) -> Res<(i32, i32)> {
@@ -120,6 +136,19 @@ impl X {
         Ok(win)
     }
 
+    /// Create a dialog of fixed size. The caller maps it.
+    pub fn dialog(&self, r: Rect, title: &str) -> Res<Window> {
+        let win = self.window(r, false, EventMask::BUTTON_PRESS | EventMask::KEY_PRESS)?;
+        self.set_title(win, title)?;
+        self.set_atoms(win, self.a._NET_WM_WINDOW_TYPE, &[self.a._NET_WM_WINDOW_TYPE_DIALOG])?;
+        self.set_atoms(win, self.a.WM_PROTOCOLS, &[self.a.WM_DELETE_WINDOW])?;
+        let size = Some((r.w, r.h));
+        let pos = Some((WmSizeHintsSpecification::ProgramSpecified, r.x, r.y));
+        WmSizeHints { min_size: size, max_size: size, position: pos, ..Default::default() }
+            .set_normal_hints(&self.conn, win)?;
+        Ok(win)
+    }
+
     pub fn set_atoms(&self, win: Window, prop: Atom, v: &[Atom]) -> Res<()> {
         self.conn.change_property32(PropMode::REPLACE, win, prop, AtomEnum::ATOM, v)?;
         Ok(())
@@ -137,8 +166,37 @@ impl X {
         Ok(())
     }
 
-    /// Send part of a canvas to a window.
+    /// Remember which keys are Escape.
+    pub fn set_escape(&mut self, keys: Vec<Keycode>) {
+        self.escape = keys;
+    }
+
+    pub fn is_escape(&self, key: Keycode) -> bool {
+        self.escape.contains(&key)
+    }
+
+    /// Fill rectangles given as (x, y, width, height).
+    pub fn fill(&self, win: Window, color: u32, rects: &[(i32, i32, i32, i32)]) -> Res<()> {
+        self.conn.change_gc(self.gc, &ChangeGCAux::new().foreground(self.pixel(color)))?;
+        let rects: Vec<Rectangle> = rects
+            .iter()
+            .map(|r| Rectangle { x: r.0 as i16, y: r.1 as i16, width: r.2.max(0) as u16, height: r.3.max(0) as u16 })
+            .collect();
+        self.conn.poly_fill_rectangle(win, self.gc, &rects)?;
+        Ok(())
+    }
+
+    /// Send part of a canvas to the same place in a window.
     pub fn put(&self, win: Window, c: &Canvas, r: Rect) -> Res<()> {
+        self.copy(win, c, r, 0, 0)
+    }
+
+    /// Send a whole canvas to position (x, y) of a window.
+    pub fn put_at(&self, win: Window, c: &Canvas, x: i32, y: i32) -> Res<()> {
+        self.copy(win, c, Rect::new(0, 0, c.w, c.h), x, y)
+    }
+
+    fn copy(&self, win: Window, c: &Canvas, r: Rect, dx: i32, dy: i32) -> Res<()> {
         let stride = (r.w as usize * self.bytes).div_ceil(4) * 4;
         // Stay below the 256 KiB core request limit.
         let max_rows = (65536 / stride).max(1) as i32;
@@ -160,8 +218,8 @@ impl X {
                 self.gc,
                 r.w as u16,
                 rows as u16,
-                r.x as i16,
-                y as i16,
+                (r.x + dx) as i16,
+                (y + dy) as i16,
                 0,
                 self.depth,
                 &buf,
@@ -171,7 +229,7 @@ impl X {
         Ok(())
     }
 
-    fn pixel(&self, p: u32) -> u32 {
+    pub fn pixel(&self, p: u32) -> u32 {
         if self.masks == [0xff0000, 0xff00, 0xff] {
             return p;
         }
@@ -264,6 +322,11 @@ impl X {
                 .filter(|&d| d != u32::MAX),
         }
     }
+}
+
+/// Modifier states that must not matter for shortcuts: Caps Lock and Num Lock.
+pub fn locks() -> [ModMask; 4] {
+    [ModMask::from(0u16), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2]
 }
 
 /// Box-filter an ARGB image down (or repeat it up) to 16x16.

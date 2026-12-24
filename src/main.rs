@@ -5,18 +5,22 @@ mod config;
 mod dialog;
 mod draw;
 mod menu;
+mod run;
+mod wm;
 mod x;
 
 use config::Config;
 use dialog::{Answer, Dialog};
 use draw::*;
 use menu::{Action, Glyph, Item, Key, Menu, Outcome, WinOp};
+use run::{Input, RunBox};
 use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use x::{Res, Task, X};
+use wm::Wm;
+use x::{locks, Res, Task, X};
 use x11rb::connection::Connection;
 use x11rb::errors::ReplyError;
 use x11rb::properties::{WmHints, WmSizeHints, WmSizeHintsSpecification};
@@ -33,10 +37,12 @@ const SUBMENU_DELAY: Duration = Duration::from_millis(200);
 const HELP: &str = "\
 rdesk - taskbar bergaya Windows NT klasik / classic Windows NT style taskbar
 
-Usage: rdesk [--setup | --undo | --help | --version]
+Usage: rdesk [--wm | --setup | --setup-wm | --undo | --help | --version]
 
-  --setup  pakai rdesk sebagai taskbar IceWM / replace the IceWM taskbar
-  --undo   kembalikan pengaturan IceWM / restore the IceWM settings
+  --wm        atur jendela juga, tanpa IceWM / manage windows too, without IceWM
+  --setup     pakai rdesk sebagai taskbar IceWM / replace the IceWM taskbar
+  --setup-wm  pakai rdesk sebagai pengganti IceWM / replace IceWM altogether
+  --undo      kembalikan pengaturan lama / restore the old settings
 
 Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   terminal = xterm
@@ -44,7 +50,8 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   reboot   = xterm -e sudo reboot
   poweroff = xterm -e sudo poweroff
 
-Keys: Ctrl+Esc or Super opens the Start menu.";
+Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run.
+With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
 struct Desk {
     x: X,
@@ -66,30 +73,44 @@ struct Desk {
     pointer: (i32, i32),
     settle_at: Option<Instant>,
     dialog: Option<Dialog>,
+    runbox: Option<RunBox>,
+    history: Vec<String>,
+    /// Keyboard map: first keycode, keysyms per keycode, keysyms.
+    keymap: (Keycode, usize, Vec<Keysym>),
     apps: Vec<apps::App>,
     stamp: Option<Vec<Option<std::time::SystemTime>>>,
     children: Vec<Child>,
     keys: Vec<(Keycode, Keysym)>,
+    /// Present when rdesk manages the windows itself.
+    wm: Option<Wm>,
+    quit: bool,
 }
 
 const K_ESC: Keysym = 0xff1b;
 const K_SUPER_L: Keysym = 0xffeb;
 const K_SUPER_R: Keysym = 0xffec;
-const KEYSYMS: [Keysym; 9] =
-    [K_ESC, 0xff0d, 0xff8d, 0xff51, 0xff52, 0xff53, 0xff54, K_SUPER_L, K_SUPER_R];
+const K_TAB: Keysym = 0xff09;
+const K_F4: Keysym = 0xffc1;
+const K_ALT_L: Keysym = 0xffe9;
+const K_ALT_R: Keysym = 0xffea;
+const KEYSYMS: [Keysym; 13] = [
+    K_ESC, 0xff0d, 0xff8d, 0xff51, 0xff52, 0xff53, 0xff54, K_SUPER_L, K_SUPER_R, K_TAB, K_F4, K_ALT_L, K_ALT_R,
+];
 
 fn main() {
+    let mut manage = false;
     match std::env::args().nth(1).as_deref() {
         None => {}
+        Some("--wm") => manage = true,
         Some("--help" | "-h") => return println!("{HELP}"),
         Some("--version" | "-V") => return println!("rdesk {}", env!("CARGO_PKG_VERSION")),
-        Some(o @ ("--setup" | "--undo")) => std::process::exit(setup(o)),
+        Some(o @ ("--setup" | "--setup-wm" | "--undo")) => std::process::exit(setup(o)),
         Some(o) => {
             eprintln!("rdesk: unknown option: {o}\n\n{HELP}");
             std::process::exit(2);
         }
     }
-    if let Err(e) = Desk::new().and_then(|mut d| d.run()) {
+    if let Err(e) = Desk::new(manage).and_then(|mut d| d.run()) {
         eprintln!("rdesk: {e}");
         std::process::exit(1);
     }
@@ -111,7 +132,7 @@ fn setup(option: &str) -> i32 {
 }
 
 impl Desk {
-    fn new() -> Res<Self> {
+    fn new(manage: bool) -> Res<Self> {
         let f = Fonts::load()?;
         let x = X::open()?;
         let screen = x.screen_size()?;
@@ -136,17 +157,22 @@ impl Desk {
             pointer: (0, 0),
             settle_at: None,
             dialog: None,
+            runbox: None,
+            history: Vec::new(),
+            keymap: (8, 1, Vec::new()),
             apps: Vec::new(),
             stamp: None,
             children: Vec::new(),
             keys: Vec::new(),
+            wm: None,
+            quit: false,
             x,
         };
-        d.setup()?;
+        d.setup(manage)?;
         Ok(d)
     }
 
-    fn setup(&mut self) -> Res<()> {
+    fn setup(&mut self, manage: bool) -> Res<()> {
         let (x, a) = (&self.x, &self.x.a);
         x.set_title(self.bar, "rdesk")?;
         x.set_atoms(self.bar, a._NET_WM_WINDOW_TYPE, &[a._NET_WM_WINDOW_TYPE_DOCK])?;
@@ -159,11 +185,12 @@ impl Desk {
         WmSizeHints { position: Some(pos), ..Default::default() }.set_normal_hints(&x.conn, self.bar)?;
         self.struts()?;
         x.conn.map_window(self.bar)?;
-        x.conn.change_window_attributes(
-            x.root,
-            &ChangeWindowAttributesAux::new()
-                .event_mask(EventMask::PROPERTY_CHANGE | EventMask::STRUCTURE_NOTIFY),
-        )?;
+        if manage {
+            self.wm = Some(Wm::start(x, self.bar, self.screen, BAR_H)?);
+        } else {
+            let mask = EventMask::PROPERTY_CHANGE | EventMask::STRUCTURE_NOTIFY;
+            x.conn.change_window_attributes(x.root, &ChangeWindowAttributesAux::new().event_mask(mask))?;
+        }
         self.load_keys()?;
         self.grab_keys()?;
         self.refresh_tasks()
@@ -188,6 +215,9 @@ impl Desk {
             .filter(|(c, _)| KEYSYMS.contains(&c[0]))
             .map(|(c, k)| (k, c[0]))
             .collect();
+        self.keymap = (min, per, m.keysyms);
+        let escape = self.keys.iter().filter(|k| k.1 == K_ESC).map(|k| k.0).collect();
+        self.x.set_escape(escape);
         Ok(())
     }
 
@@ -198,11 +228,13 @@ impl Desk {
             let base = match sym {
                 K_ESC => ModMask::CONTROL,
                 K_SUPER_L | K_SUPER_R => ModMask::from(0u16),
+                K_TAB | K_F4 if self.wm.is_some() => ModMask::M1,
                 _ => continue,
             };
             let mut taken = false;
-            // Caps Lock and Num Lock must not matter.
-            for lock in [ModMask::from(0u16), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2] {
+            // Alt+Shift+Tab goes backwards.
+            let shift = if sym == K_TAB { ModMask::SHIFT } else { ModMask::from(0u16) };
+            for lock in locks().into_iter().flat_map(|l| [l, l | shift]) {
                 let r = c.grab_key(false, self.x.root, base | lock, code, GrabMode::ASYNC, GrabMode::ASYNC)?;
                 match r.check() {
                     Ok(()) => {}
@@ -211,7 +243,12 @@ impl Desk {
                 }
             }
             if taken {
-                let name = if sym == K_ESC { "Ctrl+Esc" } else { "Super" };
+                let name = match sym {
+                    K_ESC => "Ctrl+Esc",
+                    K_TAB => "Alt+Tab",
+                    K_F4 => "Alt+F4",
+                    _ => "Super",
+                };
                 eprintln!("rdesk: {name} is already used by another program");
             }
         }
@@ -223,11 +260,19 @@ impl Desk {
         loop {
             // Drain everything first so that bursts of changes cost one redraw.
             let (mut list, mut state) = (false, false);
-            while let Some(ev) = match next.take() {
+            while let Some(ev) = match next.take().or_else(|| self.wm.as_mut()?.queue.pop_front()) {
                 Some(ev) => Some(ev),
                 None => self.x.conn.poll_for_event()?,
             } {
+                if let Some(wm) = &mut self.wm {
+                    if wm.event(&self.x, &mut self.f, &ev)? {
+                        continue;
+                    }
+                }
                 self.event(ev, &mut list, &mut state)?;
+            }
+            if self.quit {
+                return self.wm.as_mut().map_or(Ok(()), |wm| wm.stop(&self.x));
             }
             if list {
                 self.refresh_tasks()?;
@@ -247,7 +292,8 @@ impl Desk {
             self.x.conn.flush()?;
             // Waiting for replies above may have queued events that poll() cannot see.
             next = self.x.conn.poll_for_event()?;
-            if next.is_none() {
+            let queued = self.wm.as_ref().is_some_and(|w| !w.queue.is_empty());
+            if next.is_none() && !queued {
                 self.wait(wake)?;
             }
         }
@@ -288,6 +334,8 @@ impl Desk {
                     self.shown = Canvas::new(1, 1);
                 } else if let Some(d) = self.dialog.as_ref().filter(|d| d.win == e.window) {
                     d.expose(&self.x)?;
+                } else if let Some(b) = self.runbox.as_ref().filter(|b| b.win == e.window) {
+                    b.expose(&self.x)?;
                 } else if let Some(m) = &self.menu {
                     m.expose(&self.x, e.window)?;
                 }
@@ -306,6 +354,9 @@ impl Desk {
                         .height(BAR_H as u32),
                 )?;
                 self.struts()?;
+                if let Some(wm) = &mut self.wm {
+                    wm.resize_screen(&self.x, self.screen)?;
+                }
             }
             Event::MappingNotify(e) if e.request != Mapping::POINTER => {
                 self.load_keys()?;
@@ -329,7 +380,11 @@ impl Desk {
             }
             Event::KeyPress(e) => self.key(e)?,
             Event::ClientMessage(e) if e.data.as_data32()[0] == self.x.a.WM_DELETE_WINDOW => {
-                self.close_dialog()?;
+                if self.runbox.as_ref().is_some_and(|b| b.win == e.window) {
+                    self.close_run()?;
+                } else {
+                    self.close_dialog()?;
+                }
             }
             // Windows can vanish between an event and our request about them.
             Event::Error(_) => {}
@@ -369,7 +424,9 @@ impl Desk {
         let list = self.x.cards(self.x.root, self.x.a._NET_CLIENT_LIST, 0, 1024);
         self.tasks.retain(|t| list.contains(&t.win));
         for win in list {
-            let own = win == self.bar || self.dialog.as_ref().is_some_and(|d| d.win == win);
+            let own = win == self.bar
+                || self.dialog.as_ref().is_some_and(|d| d.win == win)
+                || self.runbox.as_ref().is_some_and(|b| b.win == win);
             if own || self.tasks.iter().any(|t| t.win == win) {
                 continue;
             }
@@ -493,6 +550,14 @@ impl Desk {
             }
             return Ok(());
         }
+        if let Some(b) = self.runbox.as_mut().filter(|b| b.win == e.event) {
+            if e.detail == 1 {
+                let at = (e.event_x as i32, e.event_y as i32);
+                let ans = b.click(&self.x, &mut self.f, &self.cfg, &self.apps, at)?;
+                self.run_answer(ans)?;
+            }
+            return Ok(());
+        }
         if e.event == self.bar {
             self.bar_press(e.detail, e.event_x as i32, e.event_y as i32)?;
         }
@@ -559,17 +624,74 @@ impl Desk {
         }
     }
 
+    /// No submenu of the open menu is showing.
+    fn at_top(&self) -> bool {
+        self.menu.as_ref().is_some_and(Menu::at_top)
+    }
+
     fn menu_restore(&self, t: Option<&Task>) -> bool {
         self.menu.is_some() && t.is_some_and(|t| t.maximized && !t.hidden)
     }
 
-    fn open_start(&mut self) -> Res<()> {
+    /// Map one of our own top-level windows.
+    fn show(&mut self, win: Window) -> Res<()> {
+        match &mut self.wm {
+            Some(wm) => wm.manage(&self.x, win),
+            None => {
+                self.x.conn.map_window(win)?;
+                Ok(())
+            }
+        }
+    }
+
+    fn open_run(&mut self) -> Res<()> {
+        let win = match &self.runbox {
+            Some(b) => b.win,
+            None => {
+                let bottom = self.screen.1 - BAR_H;
+                let b = RunBox::open(&self.x, &mut self.f, &self.cfg, &self.history, bottom)?;
+                self.runbox.insert(b).win
+            }
+        };
+        self.show(win)
+    }
+
+    fn close_run(&mut self) -> Res<()> {
+        if let Some(b) = self.runbox.take() {
+            self.x.conn.destroy_window(b.win)?;
+        }
+        Ok(())
+    }
+
+    fn run_answer(&mut self, a: run::Answer) -> Res<()> {
+        match a {
+            run::Answer::Stay => Ok(()),
+            run::Answer::Cancel => self.close_run(),
+            run::Answer::Run(argv) => {
+                let started = self.spawn(&argv);
+                let Some(b) = &mut self.runbox else { return Ok(()) };
+                match started {
+                    Ok(()) => {
+                        run::remember(&mut self.history, b.text().trim().to_string());
+                        self.close_run()
+                    }
+                    Err(e) => b.show_error(&self.x, &mut self.f, &self.cfg, e),
+                }
+            }
+        }
+    }
+
+    fn scan_apps(&mut self) {
         let dirs = apps::dirs();
         let stamp = apps::stamp(&dirs);
         if self.stamp.as_ref() != Some(&stamp) {
             self.apps = apps::scan(&dirs, self.cfg.lang);
             self.stamp = Some(stamp);
         }
+    }
+
+    fn open_start(&mut self) -> Res<()> {
+        self.scan_apps();
         let items = self.start_items();
         self.open_menu(items, (2, self.screen.1 - BAR_H + 4), true)
     }
@@ -583,14 +705,8 @@ impl Desk {
                 .iter()
                 .filter(|a| a.category == cat)
                 .map(|a| {
-                    let mut argv = Vec::new();
-                    if a.terminal {
-                        argv.extend(self.cfg.terminal.iter().cloned());
-                        argv.push("-e".into());
-                    }
-                    argv.extend(a.argv.iter().cloned());
                     let glyph = if a.terminal { Glyph::Terminal } else { Glyph::App };
-                    Item::new(a.name.clone(), glyph, Action::Run(argv))
+                    Item::new(a.name.clone(), glyph, Action::Run(a.command(&self.cfg.terminal)))
                 })
                 .collect();
             if !items.is_empty() {
@@ -605,6 +721,7 @@ impl Desk {
         vec![
             Item::new(tr("Program", "Programs"), Glyph::Folder, Action::Sub(Rc::new(folders))),
             Item::new("Terminal", Glyph::Terminal, Action::Run(self.cfg.terminal.clone())),
+            Item::new(tr("Jalankan...", "Run..."), Glyph::Run, Action::Ask),
             Item::separator(),
             Item::new(tr("Keluar...", "Shut Down..."), Glyph::Power, Action::Exit),
         ]
@@ -656,9 +773,13 @@ impl Desk {
             Outcome::Do(a) => {
                 self.close_menu()?;
                 match a {
-                    Action::Run(argv) => self.spawn(&argv),
+                    Action::Run(argv) => drop(self.spawn(&argv)),
+                    Action::Ask => self.open_run()?,
                     Action::Exit if self.dialog.is_none() => {
-                        self.dialog = Some(Dialog::open(&self.x, &mut self.f, &self.cfg, self.screen)?);
+                        let d = Dialog::open(&self.x, &mut self.f, &self.cfg, self.screen)?;
+                        let win = d.win;
+                        self.dialog = Some(d);
+                        self.show(win)?;
                     }
                     _ => {}
                 }
@@ -667,11 +788,80 @@ impl Desk {
         Ok(())
     }
 
+    /// Keysym of a key press, taking Shift, Caps Lock and Num Lock into account.
+    fn keysym(&self, e: &KeyPressEvent) -> Keysym {
+        let (min, per, map) = &self.keymap;
+        let at = (e.detail.saturating_sub(*min)) as usize * per;
+        let sym = |i: usize| if i < *per { map.get(at + i).copied().unwrap_or(0) } else { 0 };
+        let (base, upper) = (sym(0), if sym(1) != 0 { sym(1) } else { sym(0) });
+        let on = |m| e.state.contains(m);
+        let keypad = (0xff80..=0xffbd).contains(&upper);
+        let letter = key_char(base).is_some_and(char::is_alphabetic);
+        let shift = on(KeyButMask::SHIFT) ^ (letter && on(KeyButMask::LOCK)) ^ (keypad && on(KeyButMask::MOD2));
+        if shift { upper } else { base }
+    }
+
+    fn run_key(&mut self, e: &KeyPressEvent) -> Res<()> {
+        let sym = self.keysym(e);
+        let input = match sym {
+            K_ESC => Input::Escape,
+            0xff0d | 0xff8d => Input::Enter,
+            0xff08 => Input::Backspace,
+            0xffff | 0xff9f => Input::Delete,
+            0xff50 | 0xff95 => Input::Home,
+            0xff51 | 0xff96 => Input::Left,
+            0xff52 | 0xff97 => Input::Up,
+            0xff53 | 0xff98 => Input::Right,
+            0xff54 | 0xff99 => Input::Down,
+            0xff57 | 0xff9c => Input::End,
+            // Shift+Tab usually arrives as ISO_Left_Tab.
+            K_TAB | 0xfe20 => Input::Tab(e.state.contains(KeyButMask::SHIFT)),
+            _ => match key_char(sym) {
+                Some(c) if !e.state.intersects(KeyButMask::CONTROL | KeyButMask::MOD1) => Input::Char(c),
+                _ => return Ok(()),
+            },
+        };
+        let Some(b) = &mut self.runbox else { return Ok(()) };
+        let ans = b.key(&self.x, &mut self.f, &self.cfg, &self.apps, &self.history, input)?;
+        self.run_answer(ans)
+    }
+
     fn key(&mut self, e: KeyPressEvent) -> Res<()> {
-        let Some(sym) = self.keys.iter().find(|k| k.0 == e.detail).map(|k| k.1) else { return Ok(()) };
+        let Some(sym) = self.keys.iter().find(|k| k.0 == e.detail).map(|k| k.1) else {
+            let letter = key_char(self.keysym(&e));
+            let ask = self.start && self.at_top();
+            return match (letter, &mut self.menu) {
+                // Super+R, or R in the Start menu, opens Run in every language.
+                (Some('r' | 'R'), Some(_)) if ask => {
+                    self.close_menu()?;
+                    self.open_run()
+                }
+                (Some(c), Some(m)) => {
+                    let out = m.letter(&self.x, &mut self.f, c)?;
+                    self.settle_at = None;
+                    self.outcome(out)
+                }
+                _ if self.runbox.as_ref().is_some_and(|b| b.win == e.event) => self.run_key(&e),
+                _ => Ok(()),
+            };
+        };
         let ctrl = e.state.contains(KeyButMask::CONTROL);
         if matches!(sym, K_SUPER_L | K_SUPER_R) || (sym == K_ESC && ctrl) {
             return if self.menu.is_some() { self.close_menu() } else { self.open_start() };
+        }
+        if let Some(wm) = self.wm.as_mut().filter(|_| self.menu.is_none() && e.state.contains(KeyButMask::MOD1)) {
+            if sym == K_F4 {
+                return wm.close_active(&self.x);
+            }
+            if sym == K_TAB {
+                let alt: Vec<Keycode> =
+                    self.keys.iter().filter(|k| matches!(k.1, K_ALT_L | K_ALT_R)).map(|k| k.0).collect();
+                let back = e.state.contains(KeyButMask::SHIFT);
+                return wm.switch(&self.x, &mut self.f, e.detail, &alt, back);
+            }
+        }
+        if self.menu.is_none() && self.runbox.as_ref().is_some_and(|b| b.win == e.event) {
+            return self.run_key(&e);
         }
         let k = match sym {
             K_ESC => Key::Escape,
@@ -679,7 +869,8 @@ impl Desk {
             0xff52 => Key::Up,
             0xff53 => Key::Right,
             0xff54 => Key::Down,
-            _ => Key::Enter,
+            0xff0d | 0xff8d => Key::Enter,
+            _ => return Ok(()),
         };
         if let Some(m) = &mut self.menu {
             let out = m.key(&self.x, &mut self.f, k)?;
@@ -697,9 +888,19 @@ impl Desk {
         match a {
             Answer::Stay => Ok(()),
             Answer::Cancel => self.close_dialog(),
+            Answer::Logout => {
+                self.close_dialog()?;
+                if self.wm.is_some() {
+                    self.quit = true;
+                } else {
+                    let argv = self.cfg.logout.clone();
+                    drop(self.spawn(&argv));
+                }
+                Ok(())
+            }
             Answer::Run(argv) => {
                 self.close_dialog()?;
-                self.spawn(&argv);
+                drop(self.spawn(&argv));
                 Ok(())
             }
         }
@@ -712,13 +913,31 @@ impl Desk {
         Ok(())
     }
 
-    fn spawn(&mut self, argv: &[String]) {
-        let Some((cmd, args)) = argv.split_first() else { return };
+    /// Start a program. The error is a message for the user.
+    fn spawn(&mut self, argv: &[String]) -> Result<(), String> {
+        let Some((cmd, args)) = argv.split_first() else { return Ok(()) };
         // Its own process group, so signals sent to the taskbar do not reach applications.
         match Command::new(cmd).args(args).stdin(Stdio::null()).process_group(0).spawn() {
-            Ok(c) => self.children.push(c),
-            Err(e) => eprintln!("rdesk: cannot start {cmd}: {e}"),
+            Ok(c) => {
+                self.children.push(c);
+                Ok(())
+            }
+            Err(e) => {
+                eprintln!("rdesk: cannot start {cmd}: {e}");
+                Err(format!("{cmd}: {e}"))
+            }
         }
+    }
+}
+
+/// Character produced by a keysym, if any.
+fn key_char(sym: Keysym) -> Option<char> {
+    match sym {
+        0x20..=0x7e | 0xa0..=0xff => char::from_u32(sym),
+        // Keypad digits and operators.
+        0xffaa..=0xffb9 => char::from_u32(sym - 0xff80),
+        0x0100_0100..=0x0110_ffff => char::from_u32(sym - 0x0100_0000),
+        _ => None,
     }
 }
 
@@ -782,6 +1001,15 @@ mod tests {
             }
         }
         assert_eq!(task_slots(900, 2), [(0, 160), (163, 160)]);
+    }
+
+    #[test]
+    fn keysyms_become_characters() {
+        assert_eq!(key_char(0x61), Some('a'));
+        assert_eq!(key_char(0xffb7), Some('7'));
+        assert_eq!(key_char(0xffaf), Some('/'));
+        assert_eq!(key_char(0x0100_20ac), Some('€'));
+        assert_eq!(key_char(0xff0d), None);
     }
 
     #[test]

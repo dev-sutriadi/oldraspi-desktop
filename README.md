@@ -45,7 +45,7 @@ See [docs/apkrepo-integration.md](docs/apkrepo-integration.md) for the cross-pro
 - docs/performance.md — measurement policy
 
 ## Current status
-Foundation and integration planning. Existing applications have different implementation and validation states. The first part of the desktop shell, the `rdesk` taskbar, is implemented but not yet tested on a physical Pi 1; the rest is a target, not a completed product.
+Foundation and integration planning. Existing applications have different implementation and validation states. The `rdesk` taskbar runs on the owner's Pi 1. Its window manager mode is implemented but not yet tested on a physical Pi 1; the rest is a target, not a completed product.
 
 ## Working rules
 1. Inspect related project work and current repository instructions before creating a new component.

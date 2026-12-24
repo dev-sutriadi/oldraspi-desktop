@@ -12,6 +12,7 @@ pub enum Glyph {
     App,
     Terminal,
     Power,
+    Run,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -30,6 +31,8 @@ pub enum Action {
     Sub(Rc<Vec<Item>>),
     Run(Vec<String>),
     Exit,
+    /// Open the Run dialog.
+    Ask,
     Window(Window, WinOp),
 }
 
@@ -250,6 +253,10 @@ impl Menu {
         Some((li, row))
     }
 
+    pub fn at_top(&self) -> bool {
+        self.levels.len() == 1
+    }
+
     pub fn contains(&self, px: i32, py: i32) -> bool {
         self.hit(px, py).is_some()
     }
@@ -312,6 +319,21 @@ impl Menu {
         l.draw(f);
         x.put(l.win, &l.canvas, Rect::new(0, 0, l.r.w, l.r.h))?;
         self.truncate(x, li + 1)
+    }
+
+    /// Jump to the next item starting with a letter, and open it if it is the only one.
+    pub fn letter(&mut self, x: &X, f: &mut Fonts, ch: char) -> Res<Outcome> {
+        let li = self.levels.len() - 1;
+        let l = &self.levels[li];
+        let same = |i: &Item| i.selectable() && i.label.chars().next().is_some_and(|c| c.to_lowercase().eq(ch.to_lowercase()));
+        let n = l.items.len();
+        let from = l.sel.map_or(0, |s| s + 1);
+        let Some(row) = (0..n).map(|d| (from + d) % n).find(|&i| same(&l.items[i])) else {
+            return Ok(Outcome::Stay);
+        };
+        let only = l.items.iter().filter(|i| same(i)).count() == 1;
+        self.select(x, f, li, Some(row))?;
+        if only { self.key(x, f, Key::Enter) } else { Ok(Outcome::Stay) }
     }
 
     pub fn key(&mut self, x: &X, f: &mut Fonts, k: Key) -> Res<Outcome> {
@@ -412,6 +434,22 @@ pub fn draw_glyph(c: &mut Canvas, x: i32, y: i32, g: Glyph) {
             "gw############c#",
             "gcccccccccccccc#",
             "################",
+        ],
+        Glyph::Run => &[
+            "",
+            "  gggggggggggggg",
+            "  gwwwwwwwwwwwc#",
+            "  gwbbbbbbbcbcc#",
+            "  gwwwwwwwwwwwc#",
+            "gg wwwwwwwwwwwc#",
+            "   gwww######wc#",
+            "ggg wwwwwwwwwwc#",
+            "   gwww######wc#",
+            "gg wwwwwwwwwwwc#",
+            "  gwwwwwwwwwwwc#",
+            "  gwwwwwwwwwwwc#",
+            "  gccccccccccccc",
+            "  ##############",
         ],
         Glyph::Power => &[
             "",
