@@ -18,7 +18,7 @@ icons! {
     "rpad" => "editor",
     "rbrowse" => "browser",
     "rsol" => "solitaire",
-    "rtris" => "blocks",
+    "rblocks" => "blocks",
     "rmberry" => "marberry",
 }
 
