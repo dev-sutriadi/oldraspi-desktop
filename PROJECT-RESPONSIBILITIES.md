@@ -10,7 +10,7 @@ This document defines the work boundary for this repository in the Raspi + Alpin
 - Prioritize small binaries, low RAM/CPU use, fast startup, minimal dependencies, and compatibility with original Pi hardware.
 - Keep X11 and IceWM as the initial desktop foundation. Do not introduce a large desktop shell, replace the window manager, or add applications to the OS image without an explicit requirement.
 - Port suitable existing software before creating a new application.
-- Keep executable names consistent across source, release assets, APK contents, desktop entries, workflows, and documentation. Exceptions: Marberry uses rmberry; Tetris uses rtris; Calculator uses rcalc.
+- Keep executable names consistent across source, release assets, APK contents, desktop entries, workflows, and documentation. Exceptions: Marberry uses rmberry; Ruztpi Blocks uses rblocks; Calculator uses rcalc.
 - Every testable application version (preview, beta, nightly, RC, or stable) must have a GitHub Release with target binary, SHA256 checksum, installation/use/test instructions, and relevant integration metadata.
 - Git tags must be created and pushed by GitHub Actions, not manually from a developer's local Git repository.
 - Never equate successful compilation with QEMU testing, physical-device testing, publication, or desktop integration.
