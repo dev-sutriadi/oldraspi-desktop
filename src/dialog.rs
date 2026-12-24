@@ -4,7 +4,6 @@ use crate::config::Config;
 use crate::draw::*;
 use crate::menu::{draw_glyph, Glyph, Key};
 use crate::x::{Res, X};
-use x11rb::properties::{WmSizeHints, WmSizeHintsSpecification};
 use x11rb::protocol::xproto::*;
 
 const W: i32 = 320;
@@ -19,6 +18,7 @@ pub struct Dialog {
 pub enum Answer {
     Stay,
     Cancel,
+    Logout,
     Run(Vec<String>),
 }
 
@@ -33,15 +33,7 @@ fn button(i: i32) -> Rect {
 impl Dialog {
     pub fn open(x: &X, f: &mut Fonts, cfg: &Config, screen: (i32, i32)) -> Res<Self> {
         let r = Rect::new((screen.0 - W) / 2, (screen.1 - H) / 3, W, H);
-        let win = x.window(r, false, EventMask::BUTTON_PRESS | EventMask::KEY_PRESS)?;
-        x.set_title(win, cfg.tr("Keluar", "Shut Down"))?;
-        x.set_atoms(win, x.a._NET_WM_WINDOW_TYPE, &[x.a._NET_WM_WINDOW_TYPE_DIALOG])?;
-        x.set_atoms(win, x.a.WM_PROTOCOLS, &[x.a.WM_DELETE_WINDOW])?;
-        let size = Some((W, H));
-        let pos = Some((WmSizeHintsSpecification::ProgramSpecified, r.x, r.y));
-        WmSizeHints { min_size: size, max_size: size, position: pos, ..Default::default() }
-            .set_normal_hints(&x.conn, win)?;
-        x.conn.map_window(win)?;
+        let win = x.dialog(r, cfg.tr("Keluar", "Shut Down"))?;
         let mut d = Dialog { win, canvas: Canvas::new(W, H), choice: 0 };
         d.draw(f, cfg);
         Ok(d)
@@ -83,12 +75,7 @@ impl Dialog {
         }
         for (i, l) in ["OK", cfg.tr("Batal", "Cancel")].iter().enumerate() {
             let r = button(i as i32);
-            if i == 0 {
-                // The default button has an extra black frame.
-                c.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2), DARK);
-                c.fill(r, FACE);
-            }
-            c.raised(r);
+            c.button(r, i == 0);
             let w = f.width(l, false);
             f.text(c, r.x + (r.w - w) / 2, r.y + 5, l, false, DARK);
         }
@@ -105,7 +92,11 @@ impl Dialog {
     }
 
     fn accept(&self, cfg: &Config) -> Answer {
-        Answer::Run([&cfg.logout, &cfg.reboot, &cfg.poweroff][self.choice].clone())
+        match self.choice {
+            0 => Answer::Logout,
+            1 => Answer::Run(cfg.reboot.clone()),
+            _ => Answer::Run(cfg.poweroff.clone()),
+        }
     }
 
     pub fn click(&mut self, x: &X, f: &mut Fonts, cfg: &Config, px: i32, py: i32) -> Res<Answer> {

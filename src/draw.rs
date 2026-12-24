@@ -109,6 +109,31 @@ impl Canvas {
         self.fill(Rect::new(x, y + 1, w, 1), LIGHT);
     }
 
+    /// Push button; the default one has an extra black frame.
+    pub fn button(&mut self, r: Rect, default: bool) {
+        if default {
+            self.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2), DARK);
+        }
+        self.fill(r, FACE);
+        self.raised(r);
+    }
+
+    /// Dotted keyboard focus rectangle.
+    pub fn dotted(&mut self, r: Rect) {
+        for x in (r.x..r.x + r.w).step_by(2) {
+            self.set(x, r.y, DARK);
+            self.set(x, r.y + r.h - 1, DARK);
+        }
+        for y in (r.y..r.y + r.h).step_by(2) {
+            self.set(r.x, y, DARK);
+            self.set(r.x + r.w - 1, y, DARK);
+        }
+    }
+
+    pub fn outline(&mut self, r: Rect, c: u32) {
+        self.edge(r, c, c);
+    }
+
     /// Small right-pointing triangle, 4x7.
     pub fn arrow(&mut self, x: i32, y: i32, c: u32) {
         for i in 0..4 {

@@ -33,6 +33,7 @@
 
 ## D-011 — Own Rust desktop in stages, replacing IceWM
 **Status:** Accepted (requested by the project owner, 2026-12-24). The goal is a self-made Rust desktop with a classic Windows NT look that fully replaces IceWM. Stage 1 is a taskbar (`rdesk`) running on top of IceWM; the window manager follows after the taskbar is verified on a physical Pi 1. This supersedes the custom window manager restriction in D-006; IceWM remains the fallback until then.
+**Update 2026-12-24:** the owner found the taskbar very light on the Pi 1, so stage 2 follows in 0.2.0: `rdesk --wm` manages windows in the same process, and the session falls back to IceWM if it fails.
 **Source location:** `rdesk` lives in this repository, as README assigns desktop-shell development here.
 
 ## D-012 — DejaVu as the shared font family

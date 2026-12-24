@@ -1,24 +1,38 @@
-# rdesk: taskbar bergaya Windows NT klasik
+# rdesk: desktop bergaya Windows NT klasik
 
-Tahap pertama desktop shell OldRaspi (D-011). Saat ini `rdesk` adalah taskbar yang berjalan di atas IceWM
-dan menggantikan taskbar bawaannya. Pengatur jendela sendiri adalah tahap berikutnya.
+Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
+
+- `rdesk`: taskbar di atas IceWM, menggantikan taskbar bawaannya.
+- `rdesk --wm`: taskbar sekaligus pengatur jendela, tanpa IceWM.
 
 ## Fitur
 - Tombol Start dan menu bertingkat dari berkas `.desktop`; dipindai ulang hanya bila direktorinya berubah.
 - Tombol jendela: klik untuk mengaktifkan, klik lagi untuk mengecilkan, klik kanan untuk Pulihkan/Kecilkan/Besarkan/Tutup.
+- `Jalankan...` (Super lalu R): program, folder, dokumen, atau alamat web, dengan riwayat (panah atas/bawah)
+  dan pilihan "Jalankan di terminal". Folder, dokumen, dan alamat web dibuka lewat `xdg-open`.
 - Jam, serta dialog Keluar (keluar desktop, mulai ulang, matikan).
-- Papan ketik: `Ctrl+Esc` atau tombol Super membuka menu; panah, Enter, dan Esc untuk navigasi.
+- Papan ketik: `Ctrl+Esc` atau tombol Super membuka menu; panah, huruf awal, Enter, dan Esc untuk navigasi.
 - Bahasa Indonesia; bahasa Inggris bila `LANG` diawali `en`.
+
+## Pengatur jendela (`--wm`)
+- Bingkai dengan judul, tombol kecilkan/besarkan/tutup, dan klik ganda judul untuk membesarkan.
+- Pindah dan ubah ukuran memakai garis luar, sehingga aplikasi hanya digambar ulang sekali di akhir.
+- `Alt+Tab`, `Alt+Shift+Tab`, `Alt+F4`, dan Alt+geser untuk memindahkan jendela dari mana saja.
+- Dialog tampil di atas jendela induknya; layar penuh menutupi taskbar.
+- EWMH/ICCCM dasar: daftar jendela, jendela aktif, keadaan, ukuran minimum/maksimum, dan `_MOTIF_WM_HINTS`.
+- Satu ruang kerja saja. Bila rdesk berhenti tak terduga, jendela aplikasi tetap hidup dan IceWM mengambil alih.
 
 ## Pasang dan batalkan
 ~~~sh
 sudo apk add rdesk
-rdesk --setup
+rdesk --setup      # taskbar di atas IceWM
+rdesk --setup-wm   # atau: pengganti IceWM sepenuhnya
 ~~~
 
-Jalankan `rdesk --setup` sebagai pengguna desktop, lalu keluar dan masuk lagi. Perintah itu mencadangkan `~/.icewm`,
-mematikan taskbar IceWM, dan memakai tema `win95` bawaan IceWM. `rdesk --undo` mengembalikan semuanya, termasuk
-membuang perubahan `~/.icewm` sesudah pemasangan.
+Jalankan sebagai pengguna desktop, lalu keluar dan masuk lagi. `--setup` mencadangkan `~/.icewm`, mematikan taskbar
+IceWM, dan memakai tema `win95`. `--setup-wm` mencadangkan `~/.xinitrc` dan mengganti `icewm-session` di dalamnya
+dengan `rdesk --wm`; IceWM tetap dijalankan bila rdesk gagal. `rdesk --undo` mengembalikan keduanya, termasuk membuang
+perubahan pada berkas itu sesudah pemasangan.
 
 ## Pengaturan
 `/etc/xdg/rdesk/rdesk.conf`, lalu `~/.config/rdesk/rdesk.conf`. Nilai bawaan:
@@ -43,15 +57,15 @@ Kebutuhan saat jalan: server X TrueColor, `font-dejavu`, `icewm`, `xterm`. Biner
 ## Status uji
 | Pemeriksaan | Hasil |
 |---|---|
-| Uji unit | 9 lulus |
+| Uji unit | 16 lulus |
 | Atribut ELF | ARMv6, VFPv2, hard-float |
-| QEMU `-cpu arm1176` + IceWM 4.1.0 (Alpine 3.25 x86_64) + Xvfb 800x600 16-bit | taskbar, menu, dan daftar jendela jalan |
-| Keluar lewat dialog, `rdesk --setup`, dan `rdesk --undo` | jalan (build x86_64) |
-| Raspberry Pi 1 fisik (v0.1.0) | dicoba pemilik proyek 2026-12-24, "sangat ringan"; angka memori belum dicatat |
+| `rdesk` + IceWM 4.1.0 di Xvfb 800x600 16-bit, QEMU `-cpu arm1176` (v0.1.0) | jalan |
+| `rdesk --wm` tanpa IceWM di Xvfb 800x600 16-bit, dengan xterm dan Mousepad (GTK 3) | jalan, juga di QEMU `-cpu arm1176` |
+| Raspberry Pi 1 fisik, sebagai taskbar (v0.1.0) | dipakai pemilik proyek 2026-12-24, "sangat ringan"; angka memori belum dicatat |
+| Raspberry Pi 1 fisik, `--wm` | **belum diuji** |
 
-Memori di build musl x86_64, tepat setelah mulai: RSS 1,4 MB. Build x86_64 glibc dengan 16 jendela: RSS 3,4 MB.
-IceWM sendiri tetap memakai RSS sekitar 17 MB, dengan atau tanpa taskbar bawaannya, jadi penghematan memori baru
-datang bila IceWM diganti. Angka di Pi 1 belum diukur.
+Memori (RSS, x86_64): `rdesk --wm` (musl statis) 1,6 MB dengan 8 jendela, tanpa bangun saat diam. IceWM memakai sekitar 17 MB di mesin yang sama. Angka di Pi 1 belum diukur.
 
 ## Belum ada
-Baki sistem (system tray), ikon dari tema untuk isi menu, penunjuk CPU/memori/jaringan, dan pemilih ruang kerja.
+Baki sistem (system tray), ikon dari tema untuk isi menu, penunjuk CPU/memori/jaringan, ruang kerja majemuk, dan
+menu sistem pada ikon judul jendela.

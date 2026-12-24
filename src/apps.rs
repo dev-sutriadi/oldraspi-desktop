@@ -12,6 +12,18 @@ pub struct App {
     pub category: usize,
 }
 
+impl App {
+    /// Full command line, inside a terminal if the application needs one.
+    pub fn command(&self, terminal: &[String]) -> Vec<String> {
+        if self.terminal { in_terminal(terminal, &self.argv) } else { self.argv.clone() }
+    }
+}
+
+pub fn in_terminal(terminal: &[String], argv: &[String]) -> Vec<String> {
+    let dash_e = ["-e".to_string()];
+    terminal.iter().chain(&dash_e).chain(argv).cloned().collect()
+}
+
 /// Menu folders as (Indonesian, English, matching main categories), in menu order.
 pub const CATEGORIES: [(&str, &str, &[&str]); 9] = [
     ("Pemrograman", "Development", &["Development"]),
@@ -67,7 +79,7 @@ pub fn scan(dirs: &[PathBuf], lang: &str) -> Vec<App> {
     out
 }
 
-fn installed(cmd: &str) -> bool {
+pub fn installed(cmd: &str) -> bool {
     use std::os::unix::fs::PermissionsExt;
     let ok = |p: &Path| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
     if cmd.contains('/') {
