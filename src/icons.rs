@@ -31,8 +31,8 @@ pub fn find(command: &str) -> Option<usize> {
 /// The 16x16 ARGB pixels of one icon.
 pub fn pixels(index: usize) -> [u32; 256] {
     let mut out = [0; 256];
-    for (o, b) in out.iter_mut().zip(ICONS[index].1.chunks_exact(4)) {
-        *o = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    for (o, b) in out.iter_mut().zip(ICONS[index].1.as_chunks::<4>().0) {
+        *o = u32::from_le_bytes(*b);
     }
     out
 }
