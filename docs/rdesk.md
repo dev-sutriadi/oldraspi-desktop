@@ -65,9 +65,10 @@ datetime = rcontrol datetime
 jam dan memerlukan `rcontrol` 0.3.0 atau lebih baru. Bila programnya belum ada atau masih lama, kotak Jalankan muncul
 dan memberi tahu perintah `apk`-nya. Nilai kosong mematikannya.
 
-Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar) dan Alt+Print Screen menjalankan
+Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar) dan Alt+Print Screen atau Ctrl+Print Screen menjalankan
 `screenshot_window` (jendela aktif saja, memerlukan `rpaint` 0.6.0), dengan atau tanpa `--wm`.
-Isi `screenshot =` atau `screenshot_window =` (kosong) untuk
+Ctrl+Print Screen ada karena kernel Linux memakai Alt+Print Screen sebagai SysRq, sehingga di sebagian mesin
+tombol itu tidak sampai ke desktop. Isi `screenshot =` atau `screenshot_window =` (kosong) untuk
 mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
 memberi tahu cara memasangnya. Perubahan pengaturan berlaku setelah keluar lalu masuk lagi.
 

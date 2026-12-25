@@ -55,7 +55,7 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   poweroff = xterm -e sudo poweroff
   screenshot = rpaint --screenshot
 
-Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt+Print Screen one of the active window.
+Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt or Ctrl+Print Screen one of the active window.
 The clock: click for the calendar, right click to set date and time, hover for the date.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
@@ -250,7 +250,7 @@ impl Desk {
                 K_ESC => ModMask::CONTROL,
                 K_SUPER_L | K_SUPER_R => ModMask::from(0u16),
                 K_TAB | K_F4 if self.wm.is_some() => ModMask::M1,
-                // Plain and with Alt, each only while it has a command.
+                // Plain, and with Alt or Ctrl, each only while it has a command.
                 K_PRINT => ModMask::from(0u16),
                 _ => continue,
             };
@@ -261,7 +261,8 @@ impl Desk {
                     bases.push(ModMask::from(0u16));
                 }
                 if !self.cfg.screenshot_window.is_empty() {
-                    bases.push(ModMask::M1);
+                    // The Linux kernel treats Alt+Print as SysRq and may keep it from us.
+                    bases.extend([ModMask::M1, ModMask::CONTROL]);
                 }
             }
             let mut taken = false;
@@ -1010,7 +1011,7 @@ impl Desk {
         };
         // Some keymaps report Alt+Print as Sys_Req, so decide by the key, not the symbol.
         if self.keys.iter().any(|&(code, s)| code == e.detail && s == K_PRINT) {
-            let window = e.state.contains(KeyButMask::MOD1);
+            let window = e.state.contains(KeyButMask::MOD1) || e.state.contains(KeyButMask::CONTROL);
             return self.screenshot(window);
         }
         let ctrl = e.state.contains(KeyButMask::CONTROL);
