@@ -55,7 +55,8 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   poweroff = xterm -e sudo poweroff
   screenshot = rpaint --screenshot
 
-Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt+Print Screen one of the active window.
+Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt+Print Screen one of the active window,
+Ctrl+Print Screen one of an area chosen with the mouse.
 The clock: click for the calendar, right click to set date and time, hover for the date.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
@@ -250,7 +251,7 @@ impl Desk {
                 K_ESC => ModMask::CONTROL,
                 K_SUPER_L | K_SUPER_R => ModMask::from(0u16),
                 K_TAB | K_F4 if self.wm.is_some() => ModMask::M1,
-                // Plain and with Alt, each only while it has a command.
+                // Plain, with Alt and with Ctrl, each only while it has a command.
                 K_PRINT => ModMask::from(0u16),
                 _ => continue,
             };
@@ -262,6 +263,9 @@ impl Desk {
                 }
                 if !self.cfg.screenshot_window.is_empty() {
                     bases.push(ModMask::M1);
+                }
+                if !self.cfg.screenshot_area.is_empty() {
+                    bases.push(ModMask::CONTROL);
                 }
             }
             let mut taken = false;
@@ -750,11 +754,6 @@ impl Desk {
         self.show(win)
     }
 
-    fn screenshot(&mut self, window: bool) -> Res<()> {
-        let argv = if window { &self.cfg.screenshot_window } else { &self.cfg.screenshot }.clone();
-        self.launch(argv)
-    }
-
     /// Start a helper program. If it cannot start, say why in the Run dialog.
     fn launch(&mut self, argv: Vec<String>) -> Res<()> {
         let Some((program, args)) = argv.split_first() else { return Ok(()) };
@@ -1010,8 +1009,14 @@ impl Desk {
         };
         // Some keymaps report Alt+Print as Sys_Req, so decide by the key, not the symbol.
         if self.keys.iter().any(|&(code, s)| code == e.detail && s == K_PRINT) {
-            let window = e.state.contains(KeyButMask::MOD1);
-            return self.screenshot(window);
+            let argv = if e.state.contains(KeyButMask::CONTROL) {
+                &self.cfg.screenshot_area
+            } else if e.state.contains(KeyButMask::MOD1) {
+                &self.cfg.screenshot_window
+            } else {
+                &self.cfg.screenshot
+            };
+            return self.launch(argv.clone());
         }
         let ctrl = e.state.contains(KeyButMask::CONTROL);
         if matches!(sym, K_SUPER_L | K_SUPER_R) || (sym == K_ESC && ctrl) {
