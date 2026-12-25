@@ -9,6 +9,8 @@ pub struct Config {
     pub poweroff: Vec<String>,
     /// Command for the Print Screen key; empty leaves the key alone.
     pub screenshot: Vec<String>,
+    /// Command for Alt+Print Screen (the active window only).
+    pub screenshot_window: Vec<String>,
     /// Command for a click on the clock; empty leaves the click alone.
     pub calendar: Vec<String>,
     /// Command for "set date and time" in the clock's menu; empty removes the menu.
@@ -31,6 +33,7 @@ impl Config {
             reboot: words("xterm -e sudo reboot"),
             poweroff: words("xterm -e sudo poweroff"),
             screenshot: words("rpaint --screenshot"),
+            screenshot_window: words("rpaint --screenshot --window"),
             calendar: words("rclock --calendar"),
             datetime: words("rcontrol datetime"),
             lang: if lang.starts_with("en") { "en" } else { "id" },
@@ -64,6 +67,7 @@ impl Config {
                 "reboot" => &mut self.reboot,
                 "poweroff" => &mut self.poweroff,
                 "screenshot" => &mut self.screenshot,
+                "screenshot_window" => &mut self.screenshot_window,
                 "calendar" => &mut self.calendar,
                 "datetime" => &mut self.datetime,
                 _ => {
@@ -72,7 +76,7 @@ impl Config {
                 }
             };
             // These can be switched off with an empty value.
-            if v.trim().is_empty() && matches!(k.trim(), "screenshot" | "calendar" | "datetime") {
+            if v.trim().is_empty() && matches!(k.trim(), "screenshot" | "screenshot_window" | "calendar" | "datetime") {
                 slot.clear();
                 continue;
             }
@@ -102,6 +106,8 @@ mod tests {
         assert_eq!(c.screenshot, ["scrot", "-s"]);
         c.apply("screenshot =", "test");
         assert!(c.screenshot.is_empty());
+        c.apply("screenshot_window =", "test");
+        assert!(c.screenshot_window.is_empty());
         c.apply("calendar =\ndatetime = foo -d", "test");
         assert!(c.calendar.is_empty());
         assert_eq!(c.datetime, ["foo", "-d"]);
