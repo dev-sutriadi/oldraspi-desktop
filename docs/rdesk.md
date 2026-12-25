@@ -47,6 +47,17 @@ pembaruan agar warna jendela IceWM ikut berubah.
 Ikon aplikasi di menu Start dibaca dari `/usr/share/rdesk/icons/<nama Icon=>.argb` (16x16 piksel ARGB, little endian,
 1024 byte), jadi aplikasi baru membawa ikonnya sendiri. Ikon aplikasi Ruztpi lama sudah tertanam di biner.
 
+## Berkas contoh
+~~~sh
+ruztpi-example-files
+~~~
+
+Mengunduh dokumen contoh, logo, dan MP3 sambutan Ruztpi OS ke folder `Dokumen`, `Gambar`, dan `Media` di home,
+untuk image lama yang belum memuatnya. Jalankan sebagai pengguna desktop, tanpa `sudo`. Berkas yang sudah ada tidak
+ditimpa, dan setiap unduhan dicocokkan dengan `SHA256SUMS`. Bila `~/Media` belum ada tetapi `~/Musik` ada, MP3
+disimpan di `~/Musik`. Daftar berkas dibaca dari <https://ruztpios.sutriadi.com/contoh/SHA256SUMS>; alamat lain bisa
+dipakai lewat `RUZTPI_EXAMPLES_URL`.
+
 ## Pengaturan
 `/etc/xdg/rdesk/rdesk.conf`, lalu `~/.config/rdesk/rdesk.conf`. Nilai bawaan:
 
