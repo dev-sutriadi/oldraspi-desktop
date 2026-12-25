@@ -1,0 +1,87 @@
+#!/bin/sh
+# Fetch the Ruztpi OS example files into the home directory, for images that
+# were made before those files were included. Existing files are never touched.
+#
+# The list of files is SHA256SUMS at the download address, so new examples do
+# not need a new release of this script.
+set -u
+export LC_ALL_MESSAGES="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+url=${RUZTPI_EXAMPLES_URL:-https://ruztpios.sutriadi.com/contoh}
+
+say() { # Indonesian, or English when the locale starts with "en"
+	case $LC_ALL_MESSAGES in en*) printf '%s\n' "$2" ;; *) printf '%s\n' "$1" ;; esac
+}
+die() {
+	say "$1" "$2" >&2
+	exit 1
+}
+
+case ${1:-} in
+'') ;;
+-h | --help)
+	say "Pemakaian: ruztpi-example-files
+Mengunduh berkas contoh Ruztpi OS ke folder Dokumen, Gambar, dan Media di home Anda.
+Berkas yang sudah ada tidak ditimpa." "Usage: ruztpi-example-files
+Downloads the Ruztpi OS example files into the Dokumen, Gambar and Media folders of your home.
+Existing files are not overwritten."
+	exit 0
+	;;
+*) die "ruztpi-example-files: pilihan tidak dikenal: $1" "ruztpi-example-files: unknown option: $1" ;;
+esac
+
+[ "$(id -u)" != 0 ] ||
+	die "Jalankan sebagai pengguna desktop, tanpa sudo." "Run this as the desktop user, without sudo."
+[ -d "${HOME:-}" ] || die "Folder home tidak ditemukan." "Home folder not found."
+
+list=$(mktemp) || die "Tidak bisa membuat berkas sementara." "Cannot create a temporary file."
+part=
+trap 'rm -f -- "$list" ${part:+"$part"}' EXIT
+trap 'exit 1' INT TERM HUP
+
+wget -q -O "$list" "$url/SHA256SUMS" ||
+	die "Daftar berkas tidak bisa diunduh dari $url. Periksa sambungan internet." \
+		"Cannot download the file list from $url. Check the internet connection."
+
+added=0 kept=0 failed=0
+while read -r hash path || [ -n "$hash" ]; do
+	[ -n "$hash" ] || continue
+	path=${path#\*}
+	folder=${path%%/*}
+	name=${path#*/}
+	# Accept only Folder/name in the three known folders.
+	case $folder in Dokumen | Gambar | Media) ;; *) folder= ;; esac
+	case $name in '' | .* | *[!A-Za-z0-9._-]*) folder= ;; esac
+	if [ -z "$folder" ] || [ "$path" != "$folder/$name" ]; then
+		say "Dilewati, jalur tidak diterima: $path" "Skipped, path not accepted: $path" >&2
+		failed=$((failed + 1))
+		continue
+	fi
+	dir=$HOME/$folder
+	# Older images keep music in ~/Musik and have no ~/Media yet.
+	if [ "$folder" = Media ] && [ ! -d "$dir" ] && [ -d "$HOME/Musik" ]; then
+		dir=$HOME/Musik
+	fi
+	if [ -e "$dir/$name" ] || [ -L "$dir/$name" ]; then
+		kept=$((kept + 1))
+		continue
+	fi
+	if ! mkdir -p "$dir" || ! part=$(mktemp "$dir/.unduh.XXXXXX"); then
+		say "Tidak bisa menulis ke $dir" "Cannot write to $dir" >&2
+		failed=$((failed + 1))
+		continue
+	fi
+	if wget -q -O "$part" "$url/$path" </dev/null &&
+		[ "$(sha256sum <"$part" | cut -d' ' -f1)" = "$hash" ] &&
+		chmod 644 "$part" && mv -n "$part" "$dir/$name"; then
+		say "Ditambahkan: $dir/$name" "Added: $dir/$name"
+		added=$((added + 1))
+	else
+		say "Gagal mengunduh atau checksum tidak cocok: $path" "Download or checksum failed: $path" >&2
+		failed=$((failed + 1))
+	fi
+	rm -f -- "$part"
+	part=
+done <"$list"
+
+say "$added berkas ditambahkan, $kept sudah ada, $failed gagal." "$added files added, $kept already there, $failed failed."
+[ $((added + kept)) -gt 0 ] && [ "$failed" = 0 ]
