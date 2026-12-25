@@ -931,7 +931,7 @@ impl Desk {
             Outcome::Do(a) => {
                 self.close_menu()?;
                 match a {
-                    Action::Run(argv) => drop(self.spawn(&argv)),
+                    Action::Run(argv) => self.launch(argv)?,
                     Action::Ask => self.open_run()?,
                     Action::DateTime => {
                         let argv = self.cfg.datetime.clone();
@@ -1067,14 +1067,13 @@ impl Desk {
                     self.quit = true;
                 } else {
                     let argv = self.cfg.logout.clone();
-                    drop(self.spawn(&argv));
+                    return self.launch(argv);
                 }
                 Ok(())
             }
             Answer::Run(argv) => {
                 self.close_dialog()?;
-                drop(self.spawn(&argv));
-                Ok(())
+                self.launch(argv)
             }
         }
     }
