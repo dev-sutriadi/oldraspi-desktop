@@ -57,6 +57,7 @@ reboot   = xterm -e sudo reboot
 poweroff = xterm -e sudo poweroff
 screenshot = rpaint --screenshot
 screenshot_window = rpaint --screenshot --window
+screenshot_area = rpaint --screenshot --area
 calendar = rclock --calendar
 datetime = rcontrol datetime
 ~~~
@@ -65,10 +66,10 @@ datetime = rcontrol datetime
 jam dan memerlukan `rcontrol` 0.3.0 atau lebih baru. Bila programnya belum ada atau masih lama, kotak Jalankan muncul
 dan memberi tahu perintah `apk`-nya. Nilai kosong mematikannya.
 
-Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar) dan Alt+Print Screen menjalankan
-`screenshot_window` (jendela aktif saja, memerlukan `rpaint` 0.6.0), dengan atau tanpa `--wm`.
-Isi `screenshot =` atau `screenshot_window =` (kosong) untuk
-mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
+Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar), Alt+Print Screen menjalankan
+`screenshot_window` (jendela aktif, memerlukan `rpaint` 0.6.0), dan Ctrl+Print Screen menjalankan
+`screenshot_area` (persegi yang dipilih dengan mouse, memerlukan `rpaint` 0.8.0), dengan atau tanpa `--wm`. Isi salah satunya dengan nilai
+kosong untuk mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
 memberi tahu cara memasangnya. Perubahan pengaturan berlaku setelah keluar lalu masuk lagi.
 
 Mulai ulang dan matikan meminta kata sandi `sudo` di terminal; rdesk tidak pernah mendapat hak root.
