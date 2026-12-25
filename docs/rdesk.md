@@ -56,6 +56,7 @@ logout   = icesh logout
 reboot   = xterm -e sudo reboot
 poweroff = xterm -e sudo poweroff
 screenshot = rpaint --screenshot
+screenshot_window = rpaint --screenshot --window
 calendar = rclock --calendar
 datetime = rcontrol datetime
 ~~~
@@ -64,7 +65,9 @@ datetime = rcontrol datetime
 jam dan memerlukan `rcontrol` 0.3.0 atau lebih baru. Bila programnya belum ada atau masih lama, kotak Jalankan muncul
 dan memberi tahu perintah `apk`-nya. Nilai kosong mematikannya.
 
-Tombol Print Screen menjalankan perintah `screenshot`, dengan atau tanpa `--wm`. Isi `screenshot =` (kosong) untuk
+Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar) dan Alt+Print Screen menjalankan
+`screenshot_window` (jendela aktif saja, memerlukan `rpaint` 0.6.0), dengan atau tanpa `--wm`.
+Isi `screenshot =` atau `screenshot_window =` (kosong) untuk
 mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
 memberi tahu cara memasangnya. Perubahan pengaturan berlaku setelah keluar lalu masuk lagi.
 

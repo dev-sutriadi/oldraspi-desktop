@@ -55,7 +55,7 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   poweroff = xterm -e sudo poweroff
   screenshot = rpaint --screenshot
 
-Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot.
+Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt+Print Screen one of the active window.
 The clock: click for the calendar, right click to set date and time, hover for the date.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
 
@@ -250,14 +250,26 @@ impl Desk {
                 K_ESC => ModMask::CONTROL,
                 K_SUPER_L | K_SUPER_R => ModMask::from(0u16),
                 K_TAB | K_F4 if self.wm.is_some() => ModMask::M1,
-                K_PRINT if !self.cfg.screenshot.is_empty() => ModMask::from(0u16),
+                // Plain and with Alt, each only while it has a command.
+                K_PRINT => ModMask::from(0u16),
                 _ => continue,
             };
+            let mut bases = vec![base];
+            if sym == K_PRINT {
+                bases.clear();
+                if !self.cfg.screenshot.is_empty() {
+                    bases.push(ModMask::from(0u16));
+                }
+                if !self.cfg.screenshot_window.is_empty() {
+                    bases.push(ModMask::M1);
+                }
+            }
             let mut taken = false;
             // Alt+Shift+Tab goes backwards.
             let shift = if sym == K_TAB { ModMask::SHIFT } else { ModMask::from(0u16) };
-            for lock in locks().into_iter().flat_map(|l| [l, l | shift]) {
-                let r = c.grab_key(false, self.x.root, base | lock, code, GrabMode::ASYNC, GrabMode::ASYNC)?;
+            let mods = bases.iter().flat_map(|&b| locks().into_iter().flat_map(move |l| [b | l, b | l | shift]));
+            for m in mods {
+                let r = c.grab_key(false, self.x.root, m, code, GrabMode::ASYNC, GrabMode::ASYNC)?;
                 match r.check() {
                     Ok(()) => {}
                     Err(ReplyError::X11Error(_)) => taken = true,
@@ -738,8 +750,8 @@ impl Desk {
         self.show(win)
     }
 
-    fn screenshot(&mut self) -> Res<()> {
-        let argv = self.cfg.screenshot.clone();
+    fn screenshot(&mut self, window: bool) -> Res<()> {
+        let argv = if window { &self.cfg.screenshot_window } else { &self.cfg.screenshot }.clone();
         self.launch(argv)
     }
 
@@ -996,8 +1008,10 @@ impl Desk {
                 _ => Ok(()),
             };
         };
-        if sym == K_PRINT {
-            return self.screenshot();
+        // Some keymaps report Alt+Print as Sys_Req, so decide by the key, not the symbol.
+        if self.keys.iter().any(|&(code, s)| code == e.detail && s == K_PRINT) {
+            let window = e.state.contains(KeyButMask::MOD1);
+            return self.screenshot(window);
         }
         let ctrl = e.state.contains(KeyButMask::CONTROL);
         if matches!(sym, K_SUPER_L | K_SUPER_R) || (sym == K_ESC && ctrl) {
