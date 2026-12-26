@@ -1,11 +1,12 @@
 [package]
 name = "rdesk"
-version = "0.9.1"
+version = "0.10.0"
 edition = "2021"
 description = "Ruztpi Desktop: desktop ringan untuk Raspberry Pi 1 (X11, render CPU)"
 publish = false
 
 [dependencies]
+ruztpi-bidi = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "6cf33f99b893ec3abb70a786ff38b5acca5bdde8" }
 ab_glyph = "0.2"
 libc = "0.2"
 memmap2 = "0.9"
