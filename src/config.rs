@@ -19,6 +19,8 @@ pub struct Config {
     pub datetime: Vec<String>,
     /// Two-letter interface language: "id" (default) or "en".
     pub lang: &'static str,
+    /// The clock shows 1 to 12 with AM and PM, as chosen under Regional in the Control Panel.
+    pub hours12: bool,
 }
 
 impl Config {
@@ -40,11 +42,16 @@ impl Config {
             calendar: words("rclock --calendar"),
             datetime: words("rcontrol datetime"),
             lang: if lang.starts_with("en") { "en" } else { "id" },
+            hours12: false,
         };
         let user = std::env::var("XDG_CONFIG_HOME")
             .ok()
             .filter(|v| !v.is_empty())
             .or_else(|| std::env::var("HOME").ok().map(|h| h + "/.config"));
+        if let Some(d) = &user {
+            let region = std::fs::read_to_string(format!("{d}/ruztpi/region.conf")).unwrap_or_default();
+            c.hours12 = hours12(&region);
+        }
         c.read("/etc/xdg/rdesk/rdesk.conf");
         if let Some(d) = user {
             c.read(&format!("{d}/rdesk/rdesk.conf"));
@@ -96,9 +103,20 @@ impl Config {
     }
 }
 
+/// Whether the regional settings file asks for a 12-hour clock.
+fn hours12(region: &str) -> bool {
+    region.lines().filter_map(|l| l.split_once('=')).any(|(k, v)| k.trim() == "hours" && v.trim() == "12")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn region_file_chooses_the_clock() {
+        assert!(hours12("region = en-US\nhours = 12\n"));
+        assert!(!hours12("hours = 24") && !hours12(""));
+    }
 
     #[test]
     fn settings_override_defaults_and_bad_lines_are_ignored() {

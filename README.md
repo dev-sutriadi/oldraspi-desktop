@@ -2,6 +2,8 @@
 
 A lightweight desktop environment and native application ecosystem for the original Raspberry Pi generation, especially Raspberry Pi 1 (ARMv6) running Alpine Linux.
 
+Bila ada dua tata letak keyboard (diatur di Control Panel), taskbar menampilkan bahasa yang aktif (mis. US atau AR) di sebelah jam. Klik untuk berpindah, klik kanan untuk memilih; Alt+Shift tetap bekerja. Jam mengikuti format 12 atau 24 jam dari Format regional.
+
 ## Goals
 - Make Raspberry Pi 1 useful as a small Linux desktop without a heavyweight desktop environment.
 - Integrate existing OldRaspi applications while keeping their repositories and release cycles independent.
