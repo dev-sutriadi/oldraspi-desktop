@@ -5,6 +5,7 @@ mod config;
 mod dialog;
 mod draw;
 mod icons;
+mod lang;
 mod menu;
 mod run;
 mod wm;
@@ -73,6 +74,7 @@ struct Desk {
     active: Window,
     desktop: Option<u32>,
     clock: String,
+    keyboard: lang::Keyboard,
     menu: Option<Menu>,
     /// The open menu is the Start menu.
     start: bool,
@@ -166,6 +168,7 @@ impl Desk {
             active: 0,
             desktop: None,
             clock: String::new(),
+            keyboard: lang::Keyboard::default(),
             menu: None,
             start: false,
             pointer: (0, 0),
@@ -210,6 +213,10 @@ impl Desk {
         }
         self.load_keys()?;
         self.grab_keys()?;
+        match lang::Keyboard::watch(&self.x) {
+            Ok(k) => self.keyboard = k,
+            Err(e) => eprintln!("rdesk: no keyboard indicator: {e}"),
+        }
         // As the whole desktop we also put back what the user chose in the Control Panel.
         if manage && apps::installed("rcontrol") {
             self.x.conn.flush()?;
@@ -346,7 +353,7 @@ impl Desk {
     /// Update the clock and return the milliseconds until it changes.
     fn tick(&mut self) -> i32 {
         let tm = local_time();
-        self.clock = format!("{:02}:{:02}", tm.tm_hour, tm.tm_min);
+        self.clock = clock_text(tm.tm_hour, tm.tm_min, self.cfg.hours12);
         (60 - tm.tm_sec.min(59)) * 1000
     }
 
@@ -407,6 +414,7 @@ impl Desk {
                 self.grab_keys()?;
             }
             Event::ButtonPress(e) => self.press(e)?,
+            Event::XkbStateNotify(e) => self.keyboard.group = usize::from(u8::from(e.group)),
             Event::ButtonRelease(e) => {
                 // Press, drag to an item and release also works, as on NT.
                 let (px, py) = (e.root_x as i32, e.root_y as i32);
@@ -448,6 +456,11 @@ impl Desk {
     fn property(&mut self, e: PropertyNotifyEvent, list: &mut bool, state: &mut bool) {
         let a = &self.x.a;
         if e.window == self.x.root {
+            if e.atom == a._XKB_RULES_NAMES {
+                if let Err(e) = self.keyboard.reload(&self.x) {
+                    eprintln!("rdesk: {e}");
+                }
+            }
             *list |= e.atom == a._NET_CLIENT_LIST;
             *state |= e.atom == a._NET_ACTIVE_WINDOW || e.atom == a._NET_CURRENT_DESKTOP;
             return;
@@ -502,7 +515,7 @@ impl Desk {
             .map(|(i, _)| i)
             .collect();
         let x0 = 2 + START_W + 4;
-        let slots = task_slots(self.clock_rect().x - 4 - x0, vis.len() as i32);
+        let slots = task_slots(self.language_rect().unwrap_or(self.clock_rect()).x - 4 - x0, vis.len() as i32);
         vis.into_iter()
             .zip(slots)
             .map(|(i, (x, w))| (i, Rect::new(x0 + x, 4, w, 22)))
@@ -510,7 +523,14 @@ impl Desk {
     }
 
     fn clock_rect(&self) -> Rect {
-        Rect::new(self.screen.0 - 62, 4, 60, 22)
+        // "12:00 PM" needs a little more room than "12:00".
+        let w = if self.cfg.hours12 { 68 } else { 60 };
+        Rect::new(self.screen.0 - w - 2, 4, w, 22)
+    }
+
+    /// The keyboard language button, when there are two or more to switch between.
+    fn language_rect(&self) -> Option<Rect> {
+        self.keyboard.several().then(|| Rect::new(self.clock_rect().x - 30, 4, 28, 22))
     }
 
     fn start_rect() -> Rect {
@@ -520,6 +540,7 @@ impl Desk {
     fn draw(&mut self) {
         let slots = self.layout();
         let clock = self.clock_rect();
+        let language = self.language_rect().map(|r| (r, self.keyboard.label()));
         let (c, f) = (&mut self.canvas, &mut self.f);
         c.fill(Rect::new(0, 0, c.w, c.h), FACE);
         c.fill(Rect::new(0, 1, c.w, 1), LIGHT);
@@ -555,6 +576,12 @@ impl Desk {
             let title = f.fit(&t.title, on, r.w - 29);
             let fg = if t.urgent && !on { LIGHT } else { DARK };
             f.text(c, r.x + 23 + d, r.y + 4 + d, &title, on, fg);
+        }
+
+        if let Some((r, label)) = language {
+            c.raised(r);
+            let w = f.width(&label, true);
+            f.text(c, r.x + (r.w - w) / 2, r.y + 4, &label, true, DARK);
         }
 
         c.sunken(clock);
@@ -628,6 +655,9 @@ impl Desk {
         if px >= self.clock_rect().x && py >= 2 {
             return self.clock_press(button, px);
         }
+        if self.language_rect().is_some_and(|r| px >= r.x && px < r.x + r.w && py >= 2) {
+            return self.language_press(button, px);
+        }
         let hit = self.layout().into_iter().find(|(_, r)| px >= r.x && px < r.x + r.w && py >= 2);
         let Some((i, r)) = hit else { return Ok(()) };
         let (win, on) = {
@@ -639,6 +669,33 @@ impl Desk {
             3 => {
                 let items = self.window_menu(i);
                 self.open_menu(items, (r.x, self.screen.1 - BAR_H + 4), false)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// A click types in the next language; a right click lists them all.
+    fn language_press(&mut self, button: u8, px: i32) -> Res<()> {
+        match button {
+            1 => self.keyboard.switch_to_next(&self.x),
+            3 => {
+                let mut items: Vec<Item> = self
+                    .keyboard
+                    .layouts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, layout)| {
+                        let name = lang::name(layout, self.cfg.lang);
+                        let mark = if i == self.keyboard.group { "\u{2022} " } else { "   " };
+                        Item::new(format!("{mark}{name}"), Glyph::None, Action::Layout(i))
+                    })
+                    .collect();
+                if apps::installed("rcontrol") {
+                    items.push(Item::separator());
+                    let label = self.cfg.tr("Pengaturan keyboard", "Keyboard settings");
+                    items.push(Item::new(label, Glyph::None, Action::Run(vec!["rcontrol".into(), "input".into()])));
+                }
+                self.open_menu(items, (px, self.screen.1 - BAR_H + 4), false)
             }
             _ => Ok(()),
         }
@@ -933,6 +990,7 @@ impl Desk {
                 match a {
                     Action::Run(argv) => self.launch(argv)?,
                     Action::Ask => self.open_run()?,
+                    Action::Layout(i) => self.keyboard.switch_to(&self.x, i)?,
                     Action::DateTime => {
                         let argv = self.cfg.datetime.clone();
                         self.launch(argv)?;
@@ -1116,6 +1174,15 @@ fn local_time() -> libc::tm {
         libc::localtime_r(&now, &mut tm);
         tm
     }
+}
+
+/// The time on the clock.
+fn clock_text(hour: i32, minute: i32, hours12: bool) -> String {
+    if !hours12 {
+        return format!("{hour:02}:{minute:02}");
+    }
+    let half = if hour < 12 { "AM" } else { "PM" };
+    format!("{}:{minute:02} {half}", (hour + 11) % 12 + 1)
 }
 
 /// The date in words, with `wday` counted from Sunday and `month` from 0.

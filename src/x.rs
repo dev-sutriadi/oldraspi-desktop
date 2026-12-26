@@ -19,6 +19,7 @@ x11rb::atom_manager! {
         WM_TAKE_FOCUS,
         _NET_ACTIVE_WINDOW,
         _MOTIF_WM_HINTS,
+        _XKB_RULES_NAMES,
         _NET_CLIENT_LIST,
         _NET_CLIENT_LIST_STACKING,
         _NET_CLOSE_WINDOW,

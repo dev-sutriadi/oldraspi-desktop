@@ -38,6 +38,8 @@ pub enum Action {
     /// Open the date and time settings.
     DateTime,
     Window(Window, WinOp),
+    /// Type with this keyboard layout from now on.
+    Layout(usize),
 }
 
 #[derive(Clone)]
