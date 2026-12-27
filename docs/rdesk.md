@@ -83,7 +83,7 @@ Tombol Print Screen menjalankan perintah `screenshot` (seluruh layar), Alt+Print
 kosong untuk mematikannya. Perintah bawaan memerlukan paket `rpaint`; bila belum terpasang, kotak Jalankan muncul dan
 memberi tahu cara memasangnya. Perubahan pengaturan berlaku setelah keluar lalu masuk lagi.
 
-Mulai ulang dan matikan meminta kata sandi `sudo` di terminal; rdesk tidak pernah mendapat hak root.
+Mulai ulang dan matikan meminta kata sandi `sudo` di terminal. Mulai versi **0.12.0**, program juga dapat dijalankan sebagai root melalui menu konteks Start, dialog Jalankan, atau `rdesk --as-root PROGRAM [ARGUMEN]`. Autentikasi diminta setiap kali; kata sandi diteruskan ke `sudo` melalui stdin. Program dijalankan dengan `HOME=/root` pada layar X yang sama. Fitur baru ini belum diuji pada Pi 1 fisik (lihat status uji).
 
 ## Build
 ~~~sh
@@ -93,15 +93,15 @@ cargo build --locked --release --target arm-unknown-linux-musleabihf
 
 Kebutuhan saat jalan: server X TrueColor, `font-dejavu`, `icewm`, `xterm`. Binernya statis.
 
-## Status uji
+## Status uji (diperbarui 2026-12-27)
 | Pemeriksaan | Hasil |
 |---|---|
 | Uji unit | 16 lulus |
 | Atribut ELF | ARMv6, VFPv2, hard-float |
 | `rdesk` + IceWM 4.1.0 di Xvfb 800x600 16-bit, QEMU `-cpu arm1176` (v0.1.0) | jalan |
 | `rdesk --wm` tanpa IceWM di Xvfb 800x600 16-bit, dengan xterm dan Mousepad (GTK 3) | jalan, juga di QEMU `-cpu arm1176` |
-| Raspberry Pi 1 fisik, sebagai taskbar (v0.1.0) | dipakai pemilik proyek 2026-12-24, "sangat ringan"; angka memori belum dicatat |
-| Raspberry Pi 1 fisik, `--wm` | **belum diuji** |
+| Raspberry Pi 1 fisik, rilis sebelum versi terbaru (sampai v0.11.0) | Menurut pemilik proyek, semua versi sebelum rilis terbaru telah dicoba dan berjalan baik. Pengukuran RSS dan rincian tiap skenario belum dicatat di sini. |
+| Raspberry Pi 1 fisik, v0.12.0 | **Belum diuji**; khususnya alur baru Jalankan sebagai root masih perlu validasi. |
 
 Memori (RSS, x86_64): `rdesk --wm` (musl statis) 1,6 MB dengan 8 jendela, tanpa bangun saat diam. IceWM memakai sekitar 17 MB di mesin yang sama. Angka di Pi 1 belum diukur.
 
