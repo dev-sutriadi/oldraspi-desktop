@@ -53,8 +53,8 @@ See [docs/apkrepo-integration.md](docs/apkrepo-integration.md) for the cross-pro
 - docs/apkrepo-integration.md — central APK distribution contract
 - docs/performance.md — measurement policy
 
-## Current status
-Foundation and integration planning. Existing applications have different implementation and validation states. The `rdesk` taskbar runs on the owner's Pi 1. Its window manager mode is implemented but not yet tested on a physical Pi 1; the rest is a target, not a completed product.
+## Current status (2026-12-27)
+The project has moved beyond foundation planning: `rdesk` is implemented and has published ARMv6 releases through `v0.12.0`. According to the project owner, all `rdesk` releases before the latest one have been tried on the physical Raspberry Pi 1 and worked well; `v0.12.0` is the current release and has **not yet been tested** on the device. The `v0.12.0` CI/QEMU success is not a substitute for that test. Other applications have separate validation states; see [APPLICATIONS.md](APPLICATIONS.md).
 
 ## Working rules
 1. Inspect related project work and current repository instructions before creating a new component.
