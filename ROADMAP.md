@@ -24,25 +24,27 @@ Exit: each application planned for the first preview is device-tested or explici
 Exit: applications can be discovered and launched without hard-coded per-app paths.
 
 ## Phase 3 — Desktop shell
-- [ ] Implement a small application launcher.
-- [ ] Add panel/task list for open windows.
-- [ ] Add clock and minimal system status.
-- [ ] Add safe session actions.
-- [ ] Support keyboard and mouse navigation.
+- [x] Implement a small application launcher (Start menu and Run dialog in `rdesk`).
+- [x] Add panel/task list for open windows.
+- [x] Add clock and basic session actions.
+- [x] Support keyboard and mouse navigation.
+- [x] Implement an optional integrated window manager (`rdesk --wm`); retain IceWM fallback.
 
 Exit: users can launch, see, and switch between applications reliably.
 
 ## Phase 4 — Session integration
-- [ ] Document X11 session startup and recovery to a text console.
+- [x] Document rdesk setup, undo, and fallback behavior for the X11 session.
+- [ ] Verify startup, rollback, and recovery on the current physical Pi 1 image.
 - [ ] Add only necessary display/input configuration.
-- [ ] Avoid duplicating services already provided by Alpine.
+- [x] Keep session actions delegated to existing system utilities rather than duplicating Alpine services.
 
 Exit: graphical session starts and exits predictably without compromising system recovery.
 
 ## Phase 5 — Optimization and preview
-- [ ] Measure startup, idle/peak RSS, CPU use, and responsiveness.
+- [ ] Measure startup, idle/peak RSS, CPU use, and responsiveness on the physical Pi 1 (existing RSS figures are from x86_64 and must not be treated as Pi measurements).
 - [ ] Optimize redraws, allocations, polling, and logging based on evidence.
-- [ ] Publish a tagged preview with install, rollback, and test instructions.
+- [x] Publish tagged ARMv6 previews with install, rollback, checksums, and test instructions (latest observed: rdesk v0.12.0).
+- [ ] Validate the latest release v0.12.0 on physical Pi 1 before declaring it tested.
 
 ## Later
 Settings utility, file associations, removable media, wallpaper configuration, localization, and possibly a custom window manager. A custom WM is deferred unless an existing one demonstrably blocks project goals.
