@@ -12,6 +12,13 @@ Bila ada dua tata letak keyboard (diatur di Control Panel), taskbar menampilkan 
 - Treat real-device testing as the authority for compatibility.
 - Publish every testable application build as a GitHub Release and distribute it through the central Alpine APK repository as soon as its package is published and verified.
 
+## Menjalankan sebagai root
+
+Di menu Start, klik kanan sebuah program lalu pilih **Jalankan sebagai root**. Di dialog **Jalankan**, centang
+**Jalankan sebagai root (administrator)**. Aplikasi lain memakai `rdesk --as-root PROGRAM [ARGUMEN]`.
+Kata sandi pengguna (anggota `wheel`) ditanyakan setiap kali dan hanya dikirim ke masukan standar `sudo`.
+Program berjalan dengan `HOME=/root` di layar yang sama.
+
 ## Initial target
 The reported target is Raspberry Pi 1 / ARMv6, Alpine Linux 3.25, armhf packages, and X11. The reported kernel is 6.18.68-0-rpi. These are target details, not proof that every component has been tested on that exact setup. See TESTING.md.
 

@@ -1,6 +1,7 @@
 //! The "Run" dialog.
 
 use crate::apps;
+use crate::asroot;
 use crate::config::Config;
 use crate::draw::*;
 use crate::menu::{draw_glyph, Glyph};
@@ -9,9 +10,10 @@ use std::path::Path;
 use x11rb::protocol::xproto::*;
 
 const W: i32 = 360;
-const H: i32 = 150;
+const H: i32 = 170;
 const FIELD: Rect = Rect { x: 58, y: 48, w: W - 70, h: 22 };
 const CHECK: Rect = Rect { x: 58, y: 76, w: W - 70, h: 18 };
+const ADMIN: Rect = Rect { x: 58, y: 96, w: W - 70, h: 18 };
 const HISTORY: usize = 20;
 const MAX_LEN: usize = 1024;
 
@@ -19,11 +21,12 @@ const MAX_LEN: usize = 1024;
 enum Focus {
     Field,
     Check,
+    Admin,
     Ok,
     Cancel,
 }
 
-const ORDER: [Focus; 4] = [Focus::Field, Focus::Check, Focus::Ok, Focus::Cancel];
+const ORDER: [Focus; 5] = [Focus::Field, Focus::Check, Focus::Admin, Focus::Ok, Focus::Cancel];
 
 /// What a key does here.
 pub enum Input {
@@ -56,6 +59,8 @@ pub struct RunBox {
     /// The whole text is selected, so typing replaces it.
     selected: bool,
     terminal: bool,
+    /// Start it with root rights, after asking for the password.
+    admin: bool,
     focus: Focus,
     error: Option<String>,
     /// Position while browsing the history; its length means the text being typed.
@@ -79,6 +84,7 @@ impl RunBox {
             selected: !text.is_empty(),
             text,
             terminal: false,
+            admin: false,
             focus: Focus::Field,
             error: None,
             recall: history.len(),
@@ -126,23 +132,28 @@ impl RunBox {
             c.fill(Rect::new(tx + before(first, self.cursor), FIELD.y + 4, 1, FIELD.h - 8), DARK);
         }
 
-        let mark = Rect::new(CHECK.x, CHECK.y + 2, 13, 13);
-        c.pressed(mark);
-        c.fill(Rect::new(mark.x + 2, mark.y + 2, 9, 9), LIGHT);
-        if self.terminal {
-            let tick = ["      #", "     ##", "#   ###", "## ### ", "#####  ", " ###   ", "  #    "];
-            c.art(mark.x + 3, mark.y + 3, &tick, &[(b'#', DARK)]);
-        }
-        let label = cfg.tr("Jalankan di terminal", "Run in a terminal");
-        f.text(c, CHECK.x + 19, CHECK.y + 2, label, false, DARK);
-        if self.focus == Focus::Check {
-            let w = f.width(label, false);
-            c.dotted(Rect::new(CHECK.x + 17, CHECK.y + 1, w + 4, 16));
+        let boxes = [
+            (Focus::Check, CHECK, self.terminal, cfg.tr("Jalankan di terminal", "Run in a terminal")),
+            (Focus::Admin, ADMIN, self.admin, cfg.tr("Jalankan sebagai root (administrator)", "Run as root (administrator)")),
+        ];
+        for (focus, at, on, label) in boxes {
+            let mark = Rect::new(at.x, at.y + 2, 13, 13);
+            c.pressed(mark);
+            c.fill(Rect::new(mark.x + 2, mark.y + 2, 9, 9), LIGHT);
+            if on {
+                let tick = ["      #", "     ##", "#   ###", "## ### ", "#####  ", " ###   ", "  #    "];
+                c.art(mark.x + 3, mark.y + 3, &tick, &[(b'#', DARK)]);
+            }
+            f.text(c, at.x + 19, at.y + 2, label, false, DARK);
+            if self.focus == focus {
+                let w = f.width(label, false);
+                c.dotted(Rect::new(at.x + 17, at.y + 1, w + 4, 16));
+            }
         }
 
         if let Some(e) = &self.error {
             let e = f.fit(e, false, W - 24);
-            f.text(c, 12, CHECK.y + 20, &e, false, 0xa00000);
+            f.text(c, 12, ADMIN.y + 20, &e, false, 0xa00000);
         }
         for (b, l) in [(Focus::Ok, "OK"), (Focus::Cancel, cfg.tr("Batal", "Cancel"))] {
             let r = button(b);
@@ -195,6 +206,9 @@ impl RunBox {
         if CHECK.contains(p.0, p.1) {
             self.focus = Focus::Check;
             self.terminal = !self.terminal;
+        } else if ADMIN.contains(p.0, p.1) {
+            self.focus = Focus::Admin;
+            self.admin = !self.admin;
         } else if FIELD.contains(p.0, p.1) {
             self.focus = Focus::Field;
             self.selected = false;
@@ -218,9 +232,10 @@ impl RunBox {
             Input::Enter => return self.accept(x, f, cfg, list),
             Input::Tab(back) => {
                 let i = ORDER.iter().position(|&o| o == self.focus).unwrap_or(0);
-                self.focus = ORDER[(i + if back { 3 } else { 1 }) % 4];
+                self.focus = ORDER[(i + if back { ORDER.len() - 1 } else { 1 }) % ORDER.len()];
             }
             Input::Char(' ') if self.focus == Focus::Check => self.terminal = !self.terminal,
+            Input::Char(' ') if self.focus == Focus::Admin => self.admin = !self.admin,
             Input::Char(' ') if self.focus == Focus::Ok => return self.accept(x, f, cfg, list),
             Input::Char(' ') if self.focus == Focus::Cancel => return Ok(Answer::Cancel),
             k if self.focus == Focus::Field => self.edit(k, history),
@@ -274,6 +289,7 @@ impl RunBox {
     fn accept(&mut self, x: &X, f: &mut Fonts, cfg: &Config, list: &[apps::App]) -> Res<Answer> {
         let home = std::env::var("HOME").unwrap_or_default();
         match resolve(&self.text(), &home, self.terminal, &cfg.terminal, list) {
+            Ok(argv) if self.admin => Ok(Answer::Run(asroot::wrap(argv))),
             Ok(argv) => Ok(Answer::Run(argv)),
             Err(None) => Ok(Answer::Stay),
             Err(Some(what)) => {
