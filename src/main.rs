@@ -1,6 +1,7 @@
 //! rdesk: a small desktop taskbar in the style of classic Windows NT, for Raspberry Pi 1.
 
 mod apps;
+mod asroot;
 mod config;
 mod dialog;
 mod draw;
@@ -56,10 +57,23 @@ Settings: /etc/xdg/rdesk/rdesk.conf, then ~/.config/rdesk/rdesk.conf
   poweroff = xterm -e sudo poweroff
   screenshot = rpaint --screenshot
 
+Right click a program in the Start menu to run it as root; rdesk --as-root PROGRAM does the same.
 Keys: Ctrl+Esc or Super opens the Start menu, then R opens Run. Print Screen takes a screenshot, Alt+Print Screen one of the active window,
 Ctrl+Print Screen one of an area chosen with the mouse.
 The clock: click for the calendar, right click to set date and time, hover for the date.
 With --wm: Alt+Tab, Alt+F4, and Alt+drag to move a window.";
+
+/// Keysym of a key press in a keyboard map of (first keycode, keysyms per keycode, keysyms).
+fn keysym((min, per, map): &(Keycode, usize, Vec<Keysym>), e: &KeyPressEvent) -> Keysym {
+    let at = (e.detail.saturating_sub(*min)) as usize * per;
+    let sym = |i: usize| if i < *per { map.get(at + i).copied().unwrap_or(0) } else { 0 };
+    let (base, upper) = (sym(0), if sym(1) != 0 { sym(1) } else { sym(0) });
+    let on = |m| e.state.contains(m);
+    let keypad = (0xff80..=0xffbd).contains(&upper);
+    let letter = key_char(base).is_some_and(char::is_alphabetic);
+    let shift = on(KeyButMask::SHIFT) ^ (letter && on(KeyButMask::LOCK)) ^ (keypad && on(KeyButMask::MOD2));
+    if shift { upper } else { base }
+}
 
 struct Desk {
     x: X,
@@ -118,6 +132,7 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         None => {}
         Some("--wm") => manage = true,
+        Some("--as-root") => std::process::exit(asroot::main(std::env::args().skip(2).collect())),
         Some("--help" | "-h") => return println!("{HELP}"),
         Some("--version" | "-V") => return println!("rdesk {}", env!("CARGO_PKG_VERSION")),
         Some(o @ ("--setup" | "--setup-wm" | "--undo")) => std::process::exit(setup(o)),
@@ -612,6 +627,11 @@ impl Desk {
                 }
                 return Ok(());
             }
+            if e.detail == 3 && self.start {
+                if let Some(program) = self.menu.as_ref().and_then(|m| m.program_at(px, py)) {
+                    return self.program_menu(program, (px, py));
+                }
+            }
             if self.menu.as_ref().is_some_and(|m| m.contains(px, py)) {
                 // Items act on release.
                 return Ok(());
@@ -738,6 +758,17 @@ impl Desk {
             self.x.conn.destroy_window(t.win)?;
         }
         Ok(())
+    }
+
+    /// A right click on a program in the Start menu: open it as usual or as root.
+    fn program_menu(&mut self, program: (String, Glyph, Vec<String>), at: (i32, i32)) -> Res<()> {
+        let (_, glyph, argv) = program;
+        let items = vec![
+            Item::new(self.cfg.tr("Buka", "Open"), glyph, Action::Run(argv.clone())),
+            Item::new(self.cfg.tr("Jalankan sebagai root", "Run as root"), Glyph::Run, Action::Run(asroot::wrap(argv))),
+        ];
+        let bottom = (at.1 + 50).min(self.screen.1 - BAR_H + 4);
+        self.open_menu(items, (at.0, bottom), false)
     }
 
     fn window_menu(&self, i: usize) -> Vec<Item> {
@@ -1010,15 +1041,7 @@ impl Desk {
 
     /// Keysym of a key press, taking Shift, Caps Lock and Num Lock into account.
     fn keysym(&self, e: &KeyPressEvent) -> Keysym {
-        let (min, per, map) = &self.keymap;
-        let at = (e.detail.saturating_sub(*min)) as usize * per;
-        let sym = |i: usize| if i < *per { map.get(at + i).copied().unwrap_or(0) } else { 0 };
-        let (base, upper) = (sym(0), if sym(1) != 0 { sym(1) } else { sym(0) });
-        let on = |m| e.state.contains(m);
-        let keypad = (0xff80..=0xffbd).contains(&upper);
-        let letter = key_char(base).is_some_and(char::is_alphabetic);
-        let shift = on(KeyButMask::SHIFT) ^ (letter && on(KeyButMask::LOCK)) ^ (keypad && on(KeyButMask::MOD2));
-        if shift { upper } else { base }
+        keysym(&self.keymap, e)
     }
 
     fn run_key(&mut self, e: &KeyPressEvent) -> Res<()> {

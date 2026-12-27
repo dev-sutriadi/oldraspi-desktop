@@ -263,6 +263,14 @@ impl Menu {
         self.levels.len() == 1
     }
 
+    /// The program entry under the pointer: its label, glyph and command.
+    pub fn program_at(&self, px: i32, py: i32) -> Option<(String, Glyph, Vec<String>)> {
+        let (li, Some(row)) = self.hit(px, py)? else { return None };
+        let item = &self.levels[li].items[row];
+        let Action::Run(argv) = &item.action else { return None };
+        Some((item.label.clone(), item.glyph, argv.clone()))
+    }
+
     pub fn contains(&self, px: i32, py: i32) -> bool {
         self.hit(px, py).is_some()
     }
