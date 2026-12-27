@@ -1,12 +1,12 @@
 # Applications
 
-Inventory audited against public GitHub repositories and visible Releases/Actions state on **2026-12-24** (signatures of the public APKINDEX and of each APK verified). Published versions were refreshed from the public APKINDEX on **2026-12-25** (signatures not re-verified). Release/build status is not proof of physical Raspberry Pi testing.
+Inventory synchronized with repository releases and project-owner test feedback on **2026-12-27**. Public APKINDEX/package evidence below was last refreshed on **2026-12-25**; signatures were not re-verified during this documentation update. Release/build status is not proof of physical Raspberry Pi testing.
 
 ## Existing applications
 
 | Application | Repository | Executable | Published APK version | CI/build evidence | Pi 1 physical test |
 |---|---|---|---|---|---|
-| Ruztpi Desktop | [oldraspi-desktop](https://github.com/dev-sutriadi/oldraspi-desktop) | `rdesk` | [v0.6.0](https://github.com/dev-sutriadi/oldraspi-desktop/releases/tag/v0.6.0) | APK `rdesk-0.6.0-r0` in the public index (checked 2026-12-25) | Not verified |
+| Ruztpi Desktop | [oldraspi-desktop](https://github.com/dev-sutriadi/oldraspi-desktop) | `rdesk` | [v0.6.0](https://github.com/dev-sutriadi/oldraspi-desktop/releases/tag/v0.6.0) | APK `rdesk-0.6.0-r0` in the public index (checked 2026-12-25); latest source release [v0.12.0](https://github.com/dev-sutriadi/oldraspi-desktop/releases/tag/v0.12.0), ARMv6 binary + SHA256 | Physical Pi 1: releases through **v0.11.0** tried and reported working well by owner; **v0.12.0 not yet tested** |
 | Ruztpi File Manager | [oldraspi-fileman](https://github.com/dev-sutriadi/oldraspi-fileman) | `rfm` | [v0.11.1](https://github.com/dev-sutriadi/oldraspi-fileman/releases/tag/v0.11.1) | APK `rfm-0.11.1-r0` in the signed public index (Ruztpi look, auto-refresh, NT dialogs, Trash, archive browsing, zip support, archive icon, right-click menu, Open With, copy progress and conflict dialog, Indonesian interface via shared ruztpi-text, file search (Ctrl+F), symlinks shown by their target, executables run, text fields with Home/End/arrows, selection and clipboard via shared ruztpi-field, inline rename in the list, Arabic file names); release v0.3.0 was built from the old main branch and is not packaged | Not verified |
 | Ruztpi Calculator | [oldraspi-kalkulator](https://github.com/dev-sutriadi/oldraspi-kalkulator) | `rcalc` | [v0.5.0](https://github.com/dev-sutriadi/oldraspi-kalkulator/releases) | APK `rcalc-0.5.0-r0` in the public index (checked 2026-12-25) | Not verified |
 | Ruztpi Control Panel | [oldraspi-cpanel](https://github.com/dev-sutriadi/oldraspi-cpanel) | `rcontrol` | [v0.5.0](https://github.com/dev-sutriadi/oldraspi-cpanel/releases) | APK `rcontrol-0.5.0-r0` in the public index (checked 2026-12-25) | Not verified |
@@ -36,7 +36,7 @@ Inventory audited against public GitHub repositories and visible Releases/Action
 - **Integrated:** desktop discovery, launch, window behavior, and exit have been tested.
 - **Blocked:** a reproducible issue prevents progress.
 
-Build-verified does not mean device-tested. No physical Pi 1 test evidence was confirmed for the applications in this audit.
+Build-verified does not mean device-tested. The `rdesk` physical-test status above is based on the project owner's direct report; other application rows remain unverified unless explicitly stated. The v0.12.0 release is not yet validated on the physical Pi 1.
 
 ## Audit notes
 
