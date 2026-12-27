@@ -26,6 +26,7 @@ Inventory synchronized with repository releases and project-owner test feedback 
 | Ruztpi PDF | [oldraspi-pdfapp](https://github.com/dev-sutriadi/oldraspi-pdfapp) | `rpdf` | [v0.2.1](https://github.com/dev-sutriadi/oldraspi-pdfapp/releases) | APK `rpdf-0.2.1-r0` in the public index (checked 2026-12-25); needs `mupdf-tools` | Not verified |
 | Ruztpi WordCraft | [wordcraft-lite](https://github.com/isutriadi/wordcraft-lite) | `ruztpi-wordcraft` | [v0.15.0](https://github.com/isutriadi/wordcraft-lite/releases) | APK `ruztpi-wordcraft-0.15.0-r0` in the public index (checked 2026-12-25); packages the release binary | Not verified |
 | Ruztpi GridCraft | [gridcraft-lite](https://github.com/isutriadi/gridcraft-lite) | `ruztpi-gridcraft` | [v0.2.0](https://github.com/isutriadi/gridcraft-lite/releases) | APK `ruztpi-gridcraft-0.2.0-r0` in the public index (checked 2026-12-25); packages the release binary | Not verified |
+| Ruztpi Education | [oldraspi-education](https://github.com/dev-sutriadi/oldraspi-education) | `ruztpi-education` | [0.1.0-r0](https://apkrepo.sutriadi.com/v3.25/main/armhf/ruztpi-education-0.1.0-r0.apk) | [Release v0.1.0](https://github.com/dev-sutriadi/oldraspi-education/releases/tag/v0.1.0), [X11 and ARMv6 QEMU tests](https://github.com/dev-sutriadi/oldraspi-education/actions/runs/52117191196). Verified public [index](https://apkrepo.sutriadi.com/v3.25/main/armhf/APKINDEX.tar.gz) and APK signatures on 2026-12-27. One Education entry, rdesk ARGB and XPM icons packaged. Desktop launch pending. | Not verified |
 
 ## Status vocabulary
 
