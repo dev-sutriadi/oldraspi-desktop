@@ -2,6 +2,13 @@
 
 Cross-repository tasks belong here. Application-specific coding tasks remain in their own repositories and should be linked when they affect desktop integration.
 
+## rdesk status synchronized 2026-12-27
+- [x] Record owner confirmation: all releases before the latest release were tried on the physical Raspberry Pi 1 and worked well (latest previously released version: v0.11.0).
+- [x] Record current source release and ARMv6 CI/QEMU evidence: v0.12.0.
+- [ ] Test rdesk v0.12.0 on the physical Raspberry Pi 1; specifically verify the new **Run as root** flow, menu and Run-dialog options, and normal application launch.
+- [ ] After the v0.12.0 device test, record date, exact device/OS environment, outcomes, and any regressions in docs/rdesk.md and TESTING.md.
+- [ ] Check whether apkrepo has packaged rdesk v0.12.0; the inventory's published APK version remains rdesk-0.6.0-r0 based on the 2026-12-25 index check.
+
 ## Audit completed 2026-12-21
 - [x] Discover actual OldRaspi application repositories.
 - [x] Inspect README/Cargo metadata and visible release assets for seven applications.
@@ -34,12 +41,13 @@ Cross-repository tasks belong here. Application-specific coding tasks remain in 
 - [ ] Prototype the launcher only after foundational applications have device-test results.
 
 ## Shell and window manager
-- [ ] Verify installed window manager and current X11 session startup.
-- [ ] Select the smallest useful shell prototype scope.
-- [ ] Test X11 window/task discovery with the verified window manager.
-- [ ] Add a minimal panel after launcher behavior is stable.
+- [x] Implement rdesk taskbar, Start menu, Run dialog, task list/window controls, clock, and session actions.
+- [x] Implement the optional integrated window-manager mode (`rdesk --wm`) with IceWM fallback.
+- [ ] Verify installed window manager and current X11 session startup on the current image.
+- [ ] Continue physical-device regression testing against the latest rdesk release.
+- [ ] Record window discovery, focus, resize, minimize/maximize, and recovery results for the tested release.
 
 ## Release and documentation
-- [ ] Document installation and rollback for the desktop preview.
-- [ ] Add a tag-triggered release workflow when shell implementation is ready.
-- [ ] Publish checksums and direct asset links.
+- [x] Document installation and rollback for rdesk.
+- [x] Publish ARMv6 GitHub Releases with SHA256 assets (latest observed: v0.12.0).
+- [ ] Keep README, APPLICATIONS.md, TODO.md, and docs/rdesk.md synchronized with each release and device-test result.
