@@ -82,6 +82,8 @@ struct Client {
     modal: bool,
     maximized: bool,
     fullscreen: bool,
+    /// Kept above the other windows and the taskbar ("always on top").
+    above: bool,
     hidden: bool,
     skip_taskbar: bool,
     urgent: bool,
@@ -191,6 +193,7 @@ impl Wm {
                 a._NET_WM_MOVERESIZE,
                 a._NET_WM_NAME,
                 a._NET_WM_STATE,
+                a._NET_WM_STATE_ABOVE,
                 a._NET_WM_STATE_DEMANDS_ATTENTION,
                 a._NET_WM_STATE_FULLSCREEN,
                 a._NET_WM_STATE_HIDDEN,
@@ -273,6 +276,7 @@ impl Wm {
             modal: has(a._NET_WM_STATE_MODAL),
             maximized: has(a._NET_WM_STATE_MAXIMIZED_VERT) && has(a._NET_WM_STATE_MAXIMIZED_HORZ),
             fullscreen: has(a._NET_WM_STATE_FULLSCREEN),
+            above: has(a._NET_WM_STATE_ABOVE),
             hidden: false,
             skip_taskbar: has(a._NET_WM_STATE_SKIP_TASKBAR),
             urgent: false,
@@ -451,6 +455,7 @@ impl Wm {
         }
         for (on, atom) in [
             (c.fullscreen, a._NET_WM_STATE_FULLSCREEN),
+            (c.above, a._NET_WM_STATE_ABOVE),
             (c.hidden, a._NET_WM_STATE_HIDDEN),
             (c.modal, a._NET_WM_STATE_MODAL),
             (c.skip_taskbar, a._NET_WM_STATE_SKIP_TASKBAR),
@@ -555,12 +560,17 @@ impl Wm {
         }
         // A window blocked by a modal dialog cannot use the focus.
         let target = group.iter().copied().find(|&j| j != i && self.clients[j].modal).unwrap_or(i);
-        self.set_focus(x, Some(target))?;
+        // A window that takes no keyboard input, such as an on-screen keyboard, is only
+        // raised, so that the window being typed into stays active.
+        if self.clients[target].input || self.clients[target].take_focus {
+            self.set_focus(x, Some(target))?;
+        }
         self.restack(x)
     }
 
     fn focus_top(&mut self, x: &X) -> Res<()> {
-        let top = self.stack.iter().rev().find_map(|&w| self.find(w).filter(|&i| !self.clients[i].hidden));
+        let usable = |c: &Client| !c.hidden && (c.input || c.take_focus);
+        let top = self.stack.iter().rev().find_map(|&w| self.find(w).filter(|&i| usable(&self.clients[i])));
         match top {
             Some(i) => self.activate(x, i),
             None => self.set_focus(x, None),
@@ -613,23 +623,33 @@ impl Wm {
         Ok(())
     }
 
-    /// Order all frames: windows, then the taskbar, then a focused fullscreen window.
+    /// Order all frames. From the top: windows that are always on top, a focused
+    /// fullscreen window, the taskbar, and then everything else.
     fn restack(&self, x: &X) -> Res<()> {
-        let above = self.find(self.focus).filter(|&i| self.clients[i].fullscreen);
-        x.conn.configure_window(self.bar, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE))?;
-        let mut sibling = self.bar;
-        for &w in self.stack.iter().rev() {
-            let Some(i) = self.find(w) else { continue };
-            let frame = self.clients[i].frame;
-            if above == Some(i) {
-                x.conn.configure_window(frame, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE))?;
-                continue;
+        let managed: Vec<usize> = self.stack.iter().rev().filter_map(|&w| self.find(w)).collect();
+        let layer = |i: usize| {
+            let c = &self.clients[i];
+            // A dialog of a window that is on top must not end up behind it.
+            if c.above || self.find(c.parent).is_some_and(|p| self.clients[p].above) {
+                0
+            } else if c.fullscreen && self.focus == c.win {
+                1
+            } else {
+                3
             }
-            x.conn.configure_window(
-                frame,
-                &ConfigureWindowAux::new().sibling(sibling).stack_mode(StackMode::BELOW),
-            )?;
-            sibling = frame;
+        };
+        let mut order: Vec<(u8, Window)> = managed.iter().map(|&i| (layer(i), self.clients[i].frame)).collect();
+        order.push((2, self.bar));
+        // The sort is stable, so the stacking order within a layer is kept.
+        order.sort_by_key(|o| o.0);
+        let mut sibling = None;
+        for (_, frame) in order {
+            let mut change = ConfigureWindowAux::new().stack_mode(StackMode::ABOVE);
+            if let Some(s) = sibling {
+                change = change.sibling(s).stack_mode(StackMode::BELOW);
+            }
+            x.conn.configure_window(frame, &change)?;
+            sibling = Some(frame);
         }
         self.publish_lists(x)
     }
@@ -778,6 +798,11 @@ impl Wm {
             }
             if has(a._NET_WM_STATE_FULLSCREEN) {
                 self.set_fullscreen(x, i, to(self.clients[i].fullscreen))?;
+            }
+            if has(a._NET_WM_STATE_ABOVE) {
+                self.clients[i].above = to(self.clients[i].above);
+                self.publish_state(x, i)?;
+                self.restack(x)?;
             }
             if has(a._NET_WM_STATE_SKIP_TASKBAR) {
                 self.clients[i].skip_taskbar = to(self.clients[i].skip_taskbar);

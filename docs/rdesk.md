@@ -24,6 +24,9 @@ Desktop shell OldRaspi (D-011) dalam satu program. `rdesk` punya dua cara pakai:
   perlu digambar ulang selama geser. Selama tombol ditahan, aplikasi lain menunda menggambar.
 - `Alt+Tab`, `Alt+Shift+Tab`, `Alt+F4`, dan Alt+geser untuk memindahkan jendela dari mana saja.
 - Dialog tampil di atas jendela induknya; layar penuh menutupi taskbar.
+- Selalu di atas (`_NET_WM_STATE_ABOVE`): jendela yang memintanya, misalnya keyboard virtual `rvkbd`, tetap di atas
+  jendela lain, taskbar, dan aplikasi layar penuh. Jendela yang tidak menerima ketikan (seperti keyboard itu) tidak
+  merebut status aktif saat diklik.
 - EWMH/ICCCM dasar: daftar jendela, jendela aktif, keadaan, ukuran minimum/maksimum, dan `_MOTIF_WM_HINTS`.
 - Saat mulai, `rcontrol --restore` dijalankan bila `rcontrol` terpasang, agar setelan Control Panel berlaku.
 - Satu ruang kerja saja. Bila rdesk berhenti tak terduga, jendela aplikasi tetap hidup dan IceWM mengambil alih.
