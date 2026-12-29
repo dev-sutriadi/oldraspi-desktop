@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "rdesk"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "ab_glyph",
  "libc",
